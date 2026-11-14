@@ -101,3 +101,23 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
+$navigationOutput = Join-Path ([System.IO.Path]::GetTempPath()) 'atlas_test_navigation'
+& gcc -std=c11 -Wall -Wextra -Werror `
+    -I (Join-Path $repoRoot 'App/Inc') `
+    -I (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion') `
+    (Join-Path $repoRoot 'Tests/host/test_navigation.c') `
+    (Join-Path $repoRoot 'App/Src/atlas_navigation.c') `
+    (Join-Path $repoRoot 'App/Src/atlas_canard_fusion.c') `
+    (Join-Path $repoRoot 'App/Src/atlas_canard.c') `
+    (Join-Path $repoRoot 'App/Src/atlas_stabilization.c') `
+    (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion/FusionAhrs.c') -lm -o $navigationOutput
+if ($LASTEXITCODE -ne 0) {
+    throw "Navigation test compilation failed with exit code $LASTEXITCODE."
+}
+
+& $navigationOutput
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
+
+

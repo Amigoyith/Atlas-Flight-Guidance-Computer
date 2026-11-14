@@ -3,6 +3,7 @@
  * @brief Builds canard controller input from the Fusion-based stabilization estimator.
  *
  * Major functions:
+ * - AtlasCanard_InputFromState(): the same input from any estimator's AtlasState (position/velocity aware).
  * - AtlasCanard_InputFromEstimator(): quaternion, gravity-removed accelerations and
  *   bias-corrected rates for AtlasCanard_Step(), from AtlasStabilization (Fusion, ENU).
  *
@@ -16,6 +17,7 @@
 #include <stdbool.h>
 #include "atlas_canard.h"
 #include "atlas_stabilization.h"
+#include "atlas_state.h"
 
 /** @brief Fill a canard input from the estimator after it consumed this sample.
  * @param est Estimator, already updated with sample (Fusion must be ENU).
@@ -28,4 +30,14 @@
 bool AtlasCanard_InputFromEstimator(const AtlasStabilization *est, const AtlasStabilizationSample *sample,
                                     const AtlasStabilizationConfig *bias, float airspeed_m_s, bool enable,
                                     AtlasCanardInput *in);
+/** @brief Fill a canard input from any estimator's AtlasState.
+ * Airspeed is |velocity| (no wind estimate) once launched and velocity is valid, else negative so
+ * the controller uses its own estimate. Linear acceleration (sensor axes) is the state's earth
+ * acceleration rotated back by the quaternion.
+ * @param st State from AtlasNav_GetState() or your own estimator.
+ * @param airspeed_m_s Measured airspeed, or negative to derive it from the state velocity.
+ * @param enable Flight-phase and safety permission for the canards.
+ * @param in Result.
+ * @return False (in zeroed) if attitude is invalid or the quaternion is not finite/near unit. */
+bool AtlasCanard_InputFromState(const AtlasState *st, float airspeed_m_s, bool enable, AtlasCanardInput *in);
 #endif
