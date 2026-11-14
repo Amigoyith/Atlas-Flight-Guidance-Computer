@@ -120,4 +120,35 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
+$verticalOutput = Join-Path ([System.IO.Path]::GetTempPath()) 'atlas_test_vertical_filter'
+& gcc -std=c11 -Wall -Wextra -Werror `
+    -I (Join-Path $repoRoot 'App/Inc') `
+    (Join-Path $repoRoot 'Tests/host/test_vertical_filter.c') `
+    (Join-Path $repoRoot 'App/Src/atlas_vertical_filter.c') -lm -o $verticalOutput
+if ($LASTEXITCODE -ne 0) {
+    throw "Vertical filter test compilation failed with exit code $LASTEXITCODE."
+}
+
+& $verticalOutput
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
+
+$estimatorOutput = Join-Path ([System.IO.Path]::GetTempPath()) 'atlas_test_estimator'
+& gcc -std=c11 -Wall -Wextra -Werror `
+    -I (Join-Path $repoRoot 'App/Inc') `
+    -I (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion') `
+    (Join-Path $repoRoot 'Tests/host/test_estimator.c') `
+    (Join-Path $repoRoot 'App/Src/atlas_estimator.c') `
+    (Join-Path $repoRoot 'App/Src/atlas_vertical_filter.c') `
+    (Join-Path $repoRoot 'App/Src/atlas_navigation.c') `
+    (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion/FusionAhrs.c') -lm -o $estimatorOutput
+if ($LASTEXITCODE -ne 0) {
+    throw "Estimator test compilation failed with exit code $LASTEXITCODE."
+}
+
+& $estimatorOutput
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
 

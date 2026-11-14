@@ -59,6 +59,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     App/Src/atlas_adxl375.c
     App/Src/atlas_analog.c
+    App/Src/atlas_application.c
     App/Src/atlas_ble.c
     App/Src/atlas_board.c
     App/Src/atlas_boot.c
@@ -68,11 +69,13 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     App/Src/atlas_canard.c
     App/Src/atlas_canard_fusion.c
     App/Src/atlas_clock_map.c
+    App/Src/atlas_estimator.c
     App/Src/atlas_gnss.c
     App/Src/atlas_imu_stream.c
     App/Src/atlas_expansion.c
     App/Src/atlas_io.c
     App/Src/atlas_navigation.c
+    App/Src/atlas_vertical_filter.c
     App/Src/atlas_led.c
     App/Src/atlas_lsm6dsv16b.c
     App/Src/atlas_mmc5983ma.c

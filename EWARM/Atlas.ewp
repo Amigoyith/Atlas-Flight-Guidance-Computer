@@ -1117,6 +1117,9 @@
         <file><name>$PROJ_DIR$/../App/Src/atlas_imu_stream.c</name></file>
         <file><name>$PROJ_DIR$/../App/Src/atlas_led.c</name></file>
         <file><name>$PROJ_DIR$/../App/Src/atlas_navigation.c</name></file>
+        <file><name>$PROJ_DIR$/../App/Src/atlas_vertical_filter.c</name></file>
+        <file><name>$PROJ_DIR$/../App/Src/atlas_estimator.c</name></file>
+        <file><name>$PROJ_DIR$/../App/Src/atlas_application.c</name></file>
         <file><name>$PROJ_DIR$/../App/Src/atlas_lsm6dsv16b.c</name></file>
         <file><name>$PROJ_DIR$/../App/Src/atlas_mmc5983ma.c</name></file>
         <file><name>$PROJ_DIR$/../App/Src/atlas_ms5611.c</name></file>
