@@ -19,6 +19,8 @@
 #include "atlas_boot.h"
 #include "atlas_expansion.h"
 #include "atlas_rtos.h"
+#include "atlas_board.h"
+#include "atlas_io.h"
 #include "atlas_storage.h"
 #include "atlas_time.h"
 #include "atlas_usb.h"

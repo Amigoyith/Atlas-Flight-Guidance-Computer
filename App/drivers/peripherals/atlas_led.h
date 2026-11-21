@@ -18,6 +18,7 @@
 
 #include "main.h"
 #include "atlas_status.h"
+#include "atlas_device_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -29,19 +30,6 @@ extern "C" {
  *       rework/revision evidence and an explicit firmware safety review.
  */
 #define ATLAS_LED_HARDWARE_INHIBITED (1U)
-
-/** @brief Legacy binary RGB request encodings; only OFF is supported on rev-0.1. */
-typedef enum
-{
-    ATLAS_LED_OFF = 0x00,
-    ATLAS_LED_RED = 0x01,
-    ATLAS_LED_GREEN = 0x02,
-    ATLAS_LED_BLUE = 0x04,
-    ATLAS_LED_YELLOW = 0x03,
-    ATLAS_LED_MAGENTA = 0x05,
-    ATLAS_LED_CYAN = 0x06,
-    ATLAS_LED_WHITE = 0x07
-} AtlasLedColor;
 
 /** @brief RGB LED state. */
 typedef struct

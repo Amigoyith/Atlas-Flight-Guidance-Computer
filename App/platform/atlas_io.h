@@ -16,6 +16,7 @@
 #define ATLAS_IO_H
 #include "main.h"
 #include "atlas_analog.h"
+#include "atlas_io_hardware.h"
 #include "atlas_pyro_policy.h"
 #include "atlas_status.h"
 #include "atlas_stabilization.h"
@@ -32,14 +33,6 @@
 #define ATLAS_IO_SERVO_MAX_MV (8550U)
 #define ATLAS_IO_SERVO_LAYOUT (1U) /* Rev-0.1 physical labels: right 1 .. left 8. */
 #define ATLAS_IO_SERVO_ADC_SAMPLES (16U)
-/** @brief Exclusively transferred peripheral handles; TIM2 remains shared by GNSS/BNO. */
-typedef struct
-{
-    ADC_HandleTypeDef *adc_external, *adc_internal;
-    /* Handle names follow schematic nets; API channel numbers follow PCB labels. */
-    TIM_HandleTypeDef *pwm_1_to_4, *pwm_5_to_8, *pyro_timer;
-    DMA_HandleTypeDef *pyro_dma;
-} AtlasIoHardware;
 /** @brief Measured mechanical limits, within the KST electrical 900-2100 us envelope. */
 typedef struct { uint16_t minimum_us, neutral_us, maximum_us; } AtlasPwmCalibration;
 /** @brief Explicit application qualification record; zero initialization disables outputs.

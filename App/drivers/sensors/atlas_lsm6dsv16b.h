@@ -26,6 +26,7 @@
 #include "atlas_clock_map.h"
 #include "atlas_sensor_samples.h"
 #include "atlas_spi_device.h"
+#include "atlas_device_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -83,26 +84,6 @@ typedef struct
     /** Stream-mode FIFO with per-sample timestamps; requires accel_odr == gyro_odr. */
     bool fifo_enabled;
 } AtlasLsm6dsv16bConfig;
-
-/** @brief One coherent direct-register IMU sample. */
-typedef struct
-{
-    int16_t raw_temperature;
-    int16_t raw_gyro_x;
-    int16_t raw_gyro_y;
-    int16_t raw_gyro_z;
-    int16_t raw_accel_x;
-    int16_t raw_accel_y;
-    int16_t raw_accel_z;
-    float temperature_c;
-    float gyro_x_dps;
-    float gyro_y_dps;
-    float gyro_z_dps;
-    float accel_x_g;
-    float accel_y_g;
-    float accel_z_g;
-    uint32_t timestamp_ms;
-} AtlasLsm6dsv16bSample;
 
 /** @brief Driver health counters. */
 typedef struct

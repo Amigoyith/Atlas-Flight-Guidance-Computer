@@ -15,6 +15,7 @@
 #include <stdint.h>
 
 #include "atlas_spi_device.h"
+#include "atlas_device_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -35,18 +36,6 @@ typedef enum
     ATLAS_ADXL375_ODR_1600_HZ = 0x0E,
     ATLAS_ADXL375_ODR_3200_HZ = 0x0F
 } AtlasAdxl375Odr;
-
-/** @brief Raw and engineering-unit acceleration from one coherent sample. */
-typedef struct
-{
-    int16_t raw_x;
-    int16_t raw_y;
-    int16_t raw_z;
-    float x_g;
-    float y_g;
-    float z_g;
-    uint32_t timestamp_ms;
-} AtlasAdxl375Sample;
 
 /** @brief Driver diagnostics retained across transactions. */
 typedef struct

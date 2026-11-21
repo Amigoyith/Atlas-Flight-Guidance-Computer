@@ -28,7 +28,7 @@
 #include "atlas_flight.h"
 #include "atlas_flight_estimator.h"
 #include "atlas_io.h"
-#include "atlas_rtos.h"
+#include "atlas_sensor_api.h"
 #include "atlas_stabilization.h"
 #include "atlas_storage.h"
 #include "atlas_telemetry.h"

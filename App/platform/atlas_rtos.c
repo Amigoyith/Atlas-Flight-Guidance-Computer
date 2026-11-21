@@ -20,7 +20,7 @@
 #include "atlas_usb.h"
 #include "atlas_io.h"
 #include "atlas_expansion.h"
-
+#include "atlas_board.h"
 #include <string.h>
 
 #include "FreeRTOS.h"

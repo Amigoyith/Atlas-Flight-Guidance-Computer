@@ -16,6 +16,7 @@
 
 #include "main.h"
 #include "atlas_status.h"
+#include "atlas_device_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -32,18 +33,6 @@ typedef enum
     ATLAS_MS5611_OSR_2048,
     ATLAS_MS5611_OSR_4096
 } AtlasMs5611Osr;
-
-/** @brief Compensated pressure and temperature with raw conversion values. */
-typedef struct
-{
-    uint32_t raw_pressure_d1;
-    uint32_t raw_temperature_d2;
-    int32_t pressure_pa;
-    int32_t temperature_centi_c;
-    uint32_t timestamp_ms;
-    /** Nominal pressure-conversion midpoint on the microsecond timebase (0 if absent). */
-    uint32_t timestamp_us;
-} AtlasMs5611Sample;
 
 /** @brief Split-phase conversion progress. */
 typedef enum

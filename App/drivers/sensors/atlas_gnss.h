@@ -21,6 +21,7 @@
 #include "main.h"
 #include "atlas_status.h"
 #include "atlas_uart_transport.h"
+#include "atlas_device_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -29,53 +30,6 @@ extern "C" {
 #define ATLAS_GNSS_MAX_UBX_PAYLOAD (512U)
 #define ATLAS_GNSS_VERSION_TEXT_CAPACITY (31U)
 #define ATLAS_GNSS_CONFIG_RESPONSE_CAPACITY (64U)
-
-/** @brief Fully decoded UBX-NAV-PVT navigation solution. */
-typedef struct
-{
-    uint32_t time_of_week_ms;
-    uint16_t year;
-    uint8_t month;
-    uint8_t day;
-    uint8_t hour;
-    uint8_t minute;
-    uint8_t second;
-    uint8_t valid_flags;
-    uint32_t time_accuracy_ns;
-    int32_t nanoseconds;
-    uint8_t fix_type;
-    uint8_t flags;
-    uint8_t flags2;
-    uint8_t satellites_used;
-    int32_t longitude_1e7_deg;
-    int32_t latitude_1e7_deg;
-    int32_t height_ellipsoid_mm;
-    int32_t height_msl_mm;
-    uint32_t horizontal_accuracy_mm;
-    uint32_t vertical_accuracy_mm;
-    int32_t velocity_north_mm_s;
-    int32_t velocity_east_mm_s;
-    int32_t velocity_down_mm_s;
-    int32_t ground_speed_mm_s;
-    int32_t heading_motion_1e5_deg;
-    uint32_t speed_accuracy_mm_s;
-    uint32_t heading_accuracy_1e5_deg;
-    uint16_t position_dop_0p01;
-    uint8_t flags3;
-    int32_t heading_vehicle_1e5_deg;
-    int16_t magnetic_declination_1e2_deg;
-    uint16_t magnetic_accuracy_1e2_deg;
-    uint32_t received_at_ms;
-} AtlasGnssNavPvt;
-
-/** @brief Captured GNSS time-pulse state. */
-typedef struct
-{
-    volatile uint32_t latest_capture_us;
-    volatile uint32_t period_us;
-    volatile uint32_t pulse_count;
-    volatile bool valid_period;
-} AtlasGnssPps;
 
 /** @brief Bounded GNSS startup/configuration stage retained after a failure. */
 typedef enum

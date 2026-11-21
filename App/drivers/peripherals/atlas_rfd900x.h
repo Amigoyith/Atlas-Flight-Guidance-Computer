@@ -19,12 +19,12 @@
 #include "main.h"
 #include "atlas_status.h"
 #include "atlas_uart_transport.h"
+#include "atlas_device_types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define ATLAS_RFD900X_RESPONSE_CAPACITY (768U)
 
 /** @brief Radio transport and command-mode diagnostics. */
 typedef struct

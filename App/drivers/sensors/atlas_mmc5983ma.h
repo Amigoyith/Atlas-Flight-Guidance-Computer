@@ -17,6 +17,7 @@
 
 #include "atlas_spi_device.h"
 #include <stdbool.h>
+#include "atlas_device_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,26 +35,6 @@ typedef enum
     ATLAS_MMC5983_BW_400_HZ_2_MS = 0x02,
     ATLAS_MMC5983_BW_800_HZ_0_5_MS = 0x03
 } AtlasMmc5983maBandwidth;
-
-/** @brief One raw 18-bit XYZ conversion. */
-typedef struct
-{
-    uint32_t x;
-    uint32_t y;
-    uint32_t z;
-} AtlasMmc5983maRaw;
-
-/** @brief Magnetic field in gauss and the raw source conversion. */
-typedef struct
-{
-    AtlasMmc5983maRaw raw;
-    float x_gauss;
-    float y_gauss;
-    float z_gauss;
-    uint32_t timestamp_ms;
-    /** Nominal conversion midpoint on the shared microsecond timebase (0 if absent). */
-    uint32_t timestamp_us;
-} AtlasMmc5983maField;
 
 /** @brief Driver health counters. */
 typedef struct

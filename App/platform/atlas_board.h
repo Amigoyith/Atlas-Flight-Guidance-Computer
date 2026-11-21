@@ -23,7 +23,7 @@
 #include "atlas_buzzer.h"
 #include "atlas_gnss.h"
 #include "atlas_led.h"
-#include "atlas_io.h"
+#include "atlas_io_hardware.h"
 #include "atlas_lsm6dsv16b.h"
 #include "atlas_mmc5983ma.h"
 #include "atlas_ms5611.h"
@@ -77,7 +77,7 @@ typedef enum
 } AtlasBoardModule;
 
 /** @brief Complete project-owned driver state for one Atlas board. */
-typedef struct
+typedef struct AtlasBoard
 {
     AtlasAdxl375 adxl375;
     AtlasBoardHardware hardware;
