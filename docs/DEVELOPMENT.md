@@ -57,6 +57,25 @@ Host executables are generated in the OS temporary directory. Use host GCC for t
 
 The **bring-up suite** adds strict command/framing/fuzz tests, production console routing/backpressure and actual C-to-Python JSON compatibility, diagnostic GPIO/output denial, exclusive SD file comparison/fault cases, desktop session/fixture/image models, actual UI lifecycle tests against an inert serial substitute, and a hidden Tk smoke test. It also tests reset markers, local web API boundaries, recording and mocked programmer sequencing. Python/Tk and the pinned pyserial requirement are needed; no hardware is accessed. Run `node Tests/bringup/test_instruments.js` for instrument math and validity gates. Temporary fixture files are retained in a unique directory. These tests are not proof of real COM/Windows-driver interoperability.
 
+## Source layout
+
+Atlas sources live in one folder per layer under `App/`, each `.c` next to its `.h`. A layer may use the layers above it in this table, never below.
+
+| Folder | Contents |
+|---|---|
+| `App/common/` | Status codes, time, ring buffer, sample types ([`atlas_device_types.h`](../App/common/atlas_device_types.h)) |
+| `App/drivers/transport/` | SPI and UART access shared by drivers |
+| `App/drivers/sensors/` | ADXL375, LSM6DSV16B, MMC5983MA, MS5611, GNSS, BNO085 |
+| `App/drivers/peripherals/` | RFD900x, BLE, buzzer, LED, ADC, SD, expansion, USB CDC |
+| `App/platform/` | Board, RTOS tasks that own hardware, and [`atlas_sensor_api.h`](../App/platform/atlas_sensor_api.h) |
+| `App/link/` | Telemetry snapshot and radio framing |
+| `App/flight/` | Flight phases, estimator, canard control, flight application |
+| `App/bench/` | Bring-up and ServoBench tools |
+
+Application code includes `atlas_sensor_api.h` (snapshot, IMU/magnetometer streams, commands, health) and never a driver header; only the sensor-I/O task in `atlas_rtos.c` calls drivers. A new `.c` file goes in its layer folder and in both [CMake](../CMakeLists.txt) and [IAR](../EWARM/Atlas.ewp); the repository check enforces both.
+
+To see every public function, header link and caller, run `python tools/analysis/map_drivers.py` and open `build/driver_map.html` ([generator](../tools/analysis/map_drivers.py)). Regenerate it after changing headers.
+
 ## Application integration
 
 Override `AtlasRtos_ApplicationStep()` in one project-owned source and add it to both [CMake](../CMakeLists.txt) and [IAR](../EWARM/Atlas.ewp). The example below is a non-actuating integration pattern, not supplied flight logic:
@@ -69,7 +88,7 @@ This hook belongs to the **normal application**. The diagnostic profile never ca
  * @brief Non-actuating example of consuming an Atlas RTOS snapshot.
  * Major functions: AtlasRtos_ApplicationStep() validates a barometer input.
  */
-#include "atlas_rtos.h"
+#include "atlas_sensor_api.h"
 
 /**
  * @brief Inspect a fresh barometer input without taking hardware ownership.

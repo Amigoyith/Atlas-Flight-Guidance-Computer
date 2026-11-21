@@ -1,0 +1,498 @@
+<title>Atlas Driver Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: a schematic-sheet header with tabs; the explorer is a two-pane bench (index left, part detail right) that stacks on phones. Layer colours follow the signal path from bus to application. */
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --fg:#151b22; --muted:#5a6672; --line:#d6dde4; --soft:#eaeef2; --accent:#0b6b8a;
+  --l-common:#6b7480; --l-transport:#7a4fbf; --l-sensor:#0f8a6c; --l-peripheral:#b36b00; --l-integration:#2563b0; --l-owner:#b3364f; --l-consumer:#4b5560; --l-platform:#2563b0; --l-link:#b3364f; --l-flight:#4b5560; --l-bench:#4b5560;
+  --warn:#a35a00; --bad:#b3263e; --good:#1d7a45;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1418; --panel:#161d23; --fg:#e7edf2; --muted:#9aa7b3; --line:#2a343d; --soft:#1e2730; --accent:#4cb8d9;
+  --l-common:#9aa3ad; --l-transport:#b393f0; --l-sensor:#43c9a5; --l-peripheral:#f0a845; --l-integration:#6aa5f2; --l-owner:#f07a92; --l-consumer:#a5afb9; --l-platform:#6aa5f2; --l-link:#f07a92; --l-flight:#a5afb9; --l-bench:#a5afb9;
+  --warn:#f0a845; --bad:#ff6f86; --good:#58c98a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1418; --panel:#161d23; --fg:#e7edf2; --muted:#9aa7b3; --line:#2a343d; --soft:#1e2730; --accent:#4cb8d9;
+  --l-common:#9aa3ad; --l-transport:#b393f0; --l-sensor:#43c9a5; --l-peripheral:#f0a845; --l-integration:#6aa5f2; --l-owner:#f07a92; --l-consumer:#a5afb9; --l-platform:#6aa5f2; --l-link:#f07a92; --l-flight:#a5afb9; --l-bench:#a5afb9;
+  --warn:#f0a845; --bad:#ff6f86; --good:#58c98a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:2px solid var(--fg);padding-bottom:10px}
+.eyebrow{font:600 12px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font:700 34px/1.05 var(--display);margin:4px 0 0;letter-spacing:.01em;text-wrap:balance}
+h2{font:700 22px/1.15 var(--display);margin:0;letter-spacing:.02em;text-wrap:balance}
+h3{font:600 16px/1.3 var(--body);margin:0}
+p{margin:0}
+.muted{color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{font:600 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:9px 12px;border-radius:5px;border:1px solid transparent}
+nav a[aria-current="page"]{color:var(--fg);border-color:var(--line);background:var(--panel)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,.link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section.view{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+code,.mono{font:13px/1.45 var(--mono)}
+code{background:var(--soft);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+pre{margin:0;background:var(--soft);border-radius:5px;padding:12px 14px;overflow-x:auto;font:13px/1.55 var(--mono)}
+pre .c{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 12.5px/1 var(--mono);padding:5px 8px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;white-space:nowrap}
+.chip:hover{border-color:var(--fg)}
+.chip i{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.layer-tag{font:600 11px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;padding:4px 6px;border-radius:3px;color:var(--panel)}
+.stack{display:flex;flex-direction:column;gap:6px}
+.lane{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.lane:first-child{border-top:0}
+.lane .name{display:flex;flex-direction:column;gap:4px}
+.lane .name b{font:700 15px/1.1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.sev{font:600 11px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;padding:4px 6px;border-radius:3px;border:1.5px solid currentColor;white-space:nowrap}
+.sev.bad{color:var(--bad)} .sev.warn{color:var(--warn)} .sev.good{color:var(--good)} .sev.info{color:var(--accent)}
+.finding{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px;border-top:1px solid var(--line)}
+th{font:600 12px/1.2 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-top:0}
+/* explorer */
+.bench{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+.index{position:sticky;top:max(12px,env(safe-area-inset-top,0px));max-height:calc(100vh - 40px);overflow:auto}
+.search{width:100%;font:15px/1.2 var(--body);padding:10px 12px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters label{display:inline-flex;gap:5px;align-items:center;font-size:13px;cursor:pointer}
+.mods{display:flex;flex-direction:column;gap:12px}
+.mods h4{margin:0;font:600 11px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:6px}
+.mods ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.link{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;font:13px/1.3 var(--mono);color:var(--fg);background:none;border:0;border-radius:4px;padding:6px 8px;cursor:pointer}
+.link:hover{background:var(--soft)}
+.link[aria-pressed="true"]{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+.link span.n{color:var(--muted);font-variant-numeric:tabular-nums}
+.hits{display:flex;flex-direction:column;gap:2px}
+.hits .link{flex-direction:column;align-items:flex-start;gap:2px}
+.hits small{font:12px/1.35 var(--body);color:var(--muted)}
+.detail{display:flex;flex-direction:column;gap:16px;min-width:0}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;min-width:0}
+details.fn{border-top:1px solid var(--line)}
+details.fn:first-of-type{border-top:0}
+details.fn > summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,max-content) 1fr;gap:4px 12px;padding:9px 4px;align-items:baseline}
+details.fn > summary::-webkit-details-marker{display:none}
+details.fn > summary code{background:none;padding:0;font-weight:500}
+details.fn > summary small{color:var(--muted);font-size:13px;min-width:0}
+details.fn[open] > summary{background:var(--soft)}
+.fnbody{padding:10px 4px 14px;display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:start;font-size:13.5px}
+.row > span:first-child{color:var(--muted);padding-top:4px}
+.none{color:var(--muted);font-style:italic;font-size:13px;padding-top:4px}
+button.act{font:600 13px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;padding:8px 10px;border-radius:4px;border:1px solid var(--fg);background:transparent;color:var(--fg);cursor:pointer;justify-self:start}
+.tree{font:13px/1.5 var(--mono)}
+.tree ul{list-style:none;margin:0;padding-left:18px;border-left:1px dashed var(--line)}
+.tree > ul{padding-left:0;border-left:0}
+.tree li{margin:2px 0}
+.tree details > summary{cursor:pointer}
+.tree .leaf{color:var(--muted)}
+.tree .hal{color:var(--l-transport)}
+.tree .cyc{color:var(--muted);font-style:italic}
+.tree .t-name{cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.tree .t-mod{font:600 10.5px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-left:6px}
+.treepair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.mermaid{background:var(--panel)!important}
+@media (max-width:820px){.bench{grid-template-columns:1fr}.index{position:static;max-height:none}.lane{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <span class="eyebrow">Atlas flight computer · firmware · generated from App/ by tools/analysis/map_drivers.py</span>
+      <h1>Atlas Driver Map</h1>
+    </div>
+    <nav aria-label="Views">
+      <a href="#overview" data-view="overview">Overview</a>
+      <a href="#explore" data-view="explore">Explorer</a>
+      <a href="#how-to" data-view="how-to">What to call</a>
+      <a href="#structure" data-view="structure">Structure</a>
+    </nav>
+  </header>
+
+  <!-- OVERVIEW -->
+  <section class="view" id="v-overview">
+    <div class="panel">
+      <h2>How a sensor reading reaches the flight code</h2>
+      <p class="muted">Every arrow is a real call in the code. Sensor drivers are only ever called by the sensor-I/O task; the flight code reads finished samples from it and never touches a chip.</p>
+<pre class="mermaid">
+flowchart TB
+  subgraph APP["Application task · 100 Hz (flight code, bench code)"]
+    STEP["AtlasRtos_ApplicationStep(snapshot, now_ms)"]
+  end
+  subgraph ACCESS["Access API · atlas_sensor_api.h (the only header application code needs)"]
+    RIMU["AtlasRtos_ReadImuSamples"]
+    RMAG["AtlasRtos_ReadMagSamples"]
+    SNAP["AtlasRtosSnapshot fields + valid_mask"]
+    CMD["AtlasRtos_SubmitCommand · AtlasIo_Submit · AtlasStorage_Submit"]
+  end
+  subgraph OWNER["Sensor-I/O task · 1 ms (App/platform/atlas_rtos.c)"]
+    IOT["atlas_rtos_io_task"]
+    RING["AtlasSampleRing (IMU, mag)"]
+    STREAM["AtlasImuStream_Service"]
+    BSVC["AtlasBoard_Service"]
+  end
+  subgraph DRV["Sensor drivers"]
+    ADXL["AtlasAdxl375_*"]
+    LSM["AtlasLsm6dsv16b_*"]
+    MMC["AtlasMmc5983ma_*"]
+    MS["AtlasMs5611_*"]
+    GNSS["AtlasGnss_*"]
+  end
+  subgraph BUS["Transport"]
+    SPI["AtlasSpiDevice_Transfer"]
+    UART["AtlasUartTransport_*"]
+    I2C["HAL I2C (MS5611)"]
+  end
+  HAL["STM32 HAL"]
+  MAIN["main(): AtlasBoard_Init → AtlasRtos_Start"] --> IOT
+  MAIN -. probes at boot .-> DRV
+  STEP --> RIMU & RMAG & SNAP & CMD
+  RIMU --> RING
+  RMAG --> RING
+  IOT --> STREAM --> LSM
+  STREAM --> RING
+  IOT --> ADXL & MMC & MS
+  IOT --> BSVC --> GNSS
+  IOT -- publishes --> SNAP
+  ADXL & LSM & MMC --> SPI
+  MS --> I2C
+  GNSS --> UART
+  SPI & UART & I2C --> HAL
+</pre>
+    </div>
+
+    <div class="panel">
+      <h2>Layers</h2>
+      <p class="muted">Each layer is one folder under <code>App/</code>. Click any module to open it in the explorer. A layer may call the layers above it in this list, never below.</p>
+      <div id="lanes"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h2>What the current code already does well</h2>
+        <div class="finding"><span class="sev good">Good</span><p><b>Drivers have no RTOS code.</b> None of the sensor drivers or the SPI/UART transports call FreeRTOS. They are plain C, testable on a PC, and reusable.</p></div>
+        <div class="finding"><span class="sev good">Good</span><p><b>One owner per sensor.</b> In the flight image only the sensor-I/O task calls sensor drivers; the flight code includes only <code>atlas_sensor_api.h</code> and reads samples through <code>AtlasRtos_*</code>.</p></div>
+        <div class="finding"><span class="sev good">Good</span><p><b>Data types live apart from drivers.</b> Sample structs are in <code>App/common/atlas_device_types.h</code>, so reading a sample never requires a driver header.</p></div>
+        <div class="finding"><span class="sev good">Good</span><p><b>Same shape for every driver.</b> An instance struct, <code>Init</code>, a read call, and a <code>Health</code> counter struct; every call returns <code>AtlasStatus</code>.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Header links to watch</h2>
+        <div id="findings" class="stack"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPLORER -->
+  <section class="view" id="v-explore" hidden>
+    <div class="bench">
+      <aside class="panel index" aria-label="Module index">
+        <input id="q" class="search" type="search" placeholder="Search a function or module, e.g. ReadSample" autocomplete="off">
+        <div class="filters" id="filters"></div>
+        <div id="hits" class="hits" hidden></div>
+        <div id="mods" class="mods"></div>
+      </aside>
+      <div class="detail" id="detail"></div>
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="view" id="v-how-to" hidden>
+    <div class="panel">
+      <h2>The one rule</h2>
+      <p>Application code (flight logic, estimator, control, telemetry) includes <code>atlas_sensor_api.h</code> and calls <b>only the access API</b>: <code>AtlasRtos_*</code>, <code>AtlasIo_*</code>, <code>AtlasStorage_*</code> and the snapshot it is given. It never calls a chip driver (<code>AtlasAdxl375_*</code>, <code>AtlasLsm6dsv16b_*</code>, <code>AtlasMmc5983ma_*</code>, <code>AtlasMs5611_*</code>, <code>AtlasGnss_*</code>) or a bus (<code>AtlasSpiDevice_*</code>, <code>AtlasUartTransport_*</code>). The sensor-I/O task owns those; two callers on one SPI bus would corrupt each other's transfers.</p>
+    </div>
+
+    <div class="panel">
+      <h2>I want to… → call this</h2>
+      <div class="table"><table>
+        <thead><tr><th>I want</th><th>Call / read</th><th>Rate · notes</th></tr></thead>
+        <tbody>
+          <tr><td>Gyro + accelerometer samples (LSM6DSV16B)</td><td><code>AtlasRtos_ReadImuSamples(buf, n)</code></td><td>480 Hz FIFO; returns every sample since the last call with its own <code>timestamp_us</code>. Units rad/s and m/s².</td></tr>
+          <tr><td>Magnetometer samples (MMC5983MA)</td><td><code>AtlasRtos_ReadMagSamples(buf, n)</code></td><td>100 Hz; <code>field_gauss[3]</code>, not hard/soft-iron calibrated.</td></tr>
+          <tr><td>High-g acceleration (ADXL375)</td><td><code>snapshot-&gt;adxl375.x_g / y_g / z_g</code></td><td>Latest sample, about 400 Hz polled every 2 ms. Check <code>valid_mask &amp; ATLAS_RTOS_VALID_ADXL375</code>.</td></tr>
+          <tr><td>Pressure / temperature (MS5611)</td><td><code>snapshot-&gt;ms5611.pressure_pa</code>, <code>.temperature_centi_c</code></td><td>10 Hz. Check <code>ATLAS_RTOS_VALID_MS5611</code>.</td></tr>
+          <tr><td>GPS position</td><td><code>snapshot-&gt;gnss_nav_pvt</code> (<code>latitude_1e7_deg</code>, <code>longitude_1e7_deg</code>, <code>height_msl_mm</code>, <code>fix_type</code>)</td><td>Check <code>ATLAS_RTOS_VALID_GNSS_NAV_PVT</code>; GPS is optional.</td></tr>
+          <tr><td>Is a sensor healthy?</td><td><code>snapshot-&gt;adxl375_status</code> (etc.), <code>AtlasRtos_GetHealth</code></td><td><code>ATLAS_OK</code> = good. Health also says why outputs are blocked.</td></tr>
+          <tr><td>Beep, LED, send radio bytes</td><td><code>AtlasRtos_SubmitCommand(&amp;req, 0, NULL)</code></td><td>Queued; the I/O task executes it. A full queue returns busy: retry next step.</td></tr>
+          <tr><td>Move servos (PWM)</td><td><code>AtlasIo_Submit(&amp;cmd, NULL)</code> after <code>AtlasRtos_OutputsPermitted()</code></td><td>Configure once, enable, then <code>ATLAS_IO_PWM_SET_MULTI</code> each step.</td></tr>
+          <tr><td>Write / read the SD card</td><td><code>AtlasStorage_Submit</code>, then <code>AtlasStorage_Receive</code></td><td>Never waits; one consumer of results.</td></tr>
+          <tr><td>Current time</td><td><code>AtlasTime_NowUs()</code>, <code>HAL_GetTick()</code></td><td>Microseconds / milliseconds.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="panel">
+      <h2>Pseudocode: application step</h2>
+      <p class="muted">This is the shape the flight image already uses (<code>App/flight/atlas_flight_app.c</code>).</p>
+<pre>#include "atlas_sensor_api.h"   <span class="c">// snapshot, streams, commands: everything below</span>
+#include "atlas_io.h"           <span class="c">// only if this code drives servos</span>
+#include "atlas_storage.h"      <span class="c">// only if this code writes the SD card</span>
+
+<span class="c">// Runs every 10 ms on the application task. The snapshot is a coherent copy.</span>
+void AtlasRtos_ApplicationStep(const AtlasRtosSnapshot *s, uint32_t now_ms)
+{
+    <span class="c">// 1. High-rate streams: drain everything since the last step.</span>
+    AtlasImuSample imu[32];
+    size_t n;
+    do {
+        n = AtlasRtos_ReadImuSamples(imu, 32);
+        for (i = 0; i &lt; n; i++)  estimator_add_imu(imu[i]);      <span class="c">// gyro_rad_s, accel_m_s2, timestamp_us</span>
+    } while (n == 32);
+
+    AtlasMagSample mag[ATLAS_RTOS_MAG_RING_CAPACITY];
+    n = AtlasRtos_ReadMagSamples(mag, ATLAS_RTOS_MAG_RING_CAPACITY);
+    for (i = 0; i &lt; n; i++)  estimator_add_mag(mag[i]);          <span class="c">// field_gauss, timestamp_us</span>
+
+    <span class="c">// 2. Latest-value sensors: check the valid bit, then read the field.</span>
+    if (s-&gt;valid_mask &amp; ATLAS_RTOS_VALID_ADXL375)   use(s-&gt;adxl375.x_g, s-&gt;adxl375.y_g, s-&gt;adxl375.z_g);
+    if (s-&gt;valid_mask &amp; ATLAS_RTOS_VALID_MS5611)    use(s-&gt;ms5611.pressure_pa);
+    if (s-&gt;valid_mask &amp; ATLAS_RTOS_VALID_GNSS_NAV_PVT) use(s-&gt;gnss_nav_pvt.latitude_1e7_deg, ...);
+
+    <span class="c">// 3. Actions: queue them, never touch hardware.</span>
+    if (AtlasRtos_OutputsPermitted())  AtlasIo_Submit(&amp;pwm_cmd, NULL);
+    AtlasRtos_SubmitCommand(&amp;buzzer_req, 0, NULL);
+    AtlasStorage_Submit(&amp;log_req, NULL);
+}</pre>
+    </div>
+
+    <div class="panel">
+      <h2>Pseudocode: what the sensor-I/O task does (you normally don't edit this)</h2>
+<pre><span class="c">// main(): board and RTOS start-up</span>
+AtlasBoard_Init(&amp;board, &amp;hardware);        <span class="c">// probes every chip: AtlasBoard_ProbeModule → Atlas&lt;Chip&gt;_Init</span>
+AtlasRtos_Start(&amp;board, ...);              <span class="c">// creates the tasks; never returns</span>
+
+<span class="c">// atlas_rtos_io_task, every 1 ms</span>
+loop:
+    atlas_rtos_stream_lsm6dsv16b();         <span class="c">// AtlasImuStream_Service → Lsm6 ReadFifoStatus / ReadFifoWords / DecodeFifo → AtlasSampleRing_Push</span>
+    atlas_rtos_sample_adxl375();            <span class="c">// AtlasAdxl375_DataReady → AtlasAdxl375_ReadSample  (every 2 ms)</span>
+    mmc:  AtlasMmc5983ma_StartMeasurement ... next cycle AtlasMmc5983ma_PollMeasurement → mag ring
+    baro: AtlasMs5611_StartSample ... AtlasMs5611_PollSample   (non-blocking, about 10 Hz)
+    AtlasBoard_Service(&amp;board);             <span class="c">// AtlasGnss_Service, AtlasBno085_Service, AtlasBuzzer_Service, UART service</span>
+    AtlasGnss_GetLatestNavPvt(...)          <span class="c">// copy into the snapshot</span>
+    execute queued commands (buzzer, radio, LED)
+    publish AtlasRtosSnapshot              <span class="c">// sets valid_mask, marks stale sensors</span></pre>
+    </div>
+
+    <div class="panel">
+      <h2>Adding a new sensor, today</h2>
+      <div class="table"><table>
+        <thead><tr><th>Step</th><th>File</th><th>What to write</th></tr></thead>
+        <tbody>
+          <tr><td>Sample type</td><td><code>App/common/atlas_device_types.h</code></td><td>The struct the chip produces (engineering units plus <code>timestamp_ms</code>/<code>timestamp_us</code>).</td></tr>
+          <tr><td>Driver</td><td><code>App/drivers/sensors/atlas_&lt;chip&gt;.h</code> and <code>.c</code></td><td>Instance struct, <code>Atlas&lt;Chip&gt;_Init</code> (check WHO_AM_I, configure), non-blocking <code>Start</code>/<code>Poll</code> or <code>DataReady</code>/<code>ReadSample</code>, a pure <code>Decode</code>/<code>Compensate</code>, a <code>Health</code> struct. Use <code>AtlasSpiDevice_Transfer</code> or <code>AtlasUartTransport_*</code>; no RTOS calls.</td></tr>
+          <tr><td>Board</td><td><code>App/platform/atlas_board.h/.c</code></td><td>Add the instance to <code>AtlasBoard</code> and a case in <code>AtlasBoard_ProbeModule</code>.</td></tr>
+          <tr><td>Sampling</td><td><code>App/platform/atlas_rtos.c</code>, <code>atlas_sensor_api.h</code></td><td>An <code>atlas_rtos_sample_&lt;chip&gt;()</code> called from <code>atlas_rtos_io_task</code>; a snapshot field, an <code>ATLAS_RTOS_VALID_&lt;CHIP&gt;</code> bit and a stale-age check.</td></tr>
+          <tr><td>Build</td><td><code>CMakeLists.txt</code>, <code>EWARM/Atlas.ewp</code></td><td>Add the <code>.c</code> to both (the repository check enforces it).</td></tr>
+          <tr><td>Test</td><td><code>Tests/host/</code></td><td>Host test with a mocked SPI/UART for <code>Init</code> and the decode function.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- STRUCTURE -->
+  <section class="view" id="v-structure" hidden>
+    <div class="panel">
+      <h2>Folder layout</h2>
+      <p class="muted">One folder per layer, each <code>.c</code> next to its <code>.h</code>. CubeMX folders (<code>Core/</code>, <code>Drivers/</code>, <code>Middlewares/</code>, <code>USB_DEVICE/</code>, <code>FATFS/</code>) and <code>App/CubeOverrides/</code> are unchanged.</p>
+<pre>App/
+  common/                status  time  build  clock_map  sample_ring  sensor_samples
+                         atlas_device_types.h  <span class="c">&larr; every sample struct, LED colour, radio reply size</span>
+  drivers/
+    transport/           spi_device  uart_transport
+    sensors/             adxl375  lsm6dsv16b  mmc5983ma  ms5611  gnss  bno085
+    peripherals/         rfd900x  ble  buzzer  led  analog  sd  expansion  usb_cdc
+  platform/              board  imu_stream  rtos  rtos_policy  io  io_hardware  storage  usb  boot  pyro_policy
+                         atlas_sensor_api.h    <span class="c">&larr; the header application code includes</span>
+  link/                  telemetry  telemetry_boot  radio_link
+  flight/                flight_app  flight  flight_estimator  canard  canard_fusion
+  bench/                 bringup  bringup_protocol  stabilization</pre>
+    </div>
+    <div class="panel">
+      <h2>Done in this reorganization</h2>
+      <div class="table"><table>
+        <thead><tr><th>Change</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Moved <code>App/Inc</code> + <code>App/Src</code> into the layer folders above</td><td>Moves only; flight, hold-straight, ServoBench and Bringup firmware byte-identical.</td></tr>
+          <tr><td>Sample structs moved into <code>atlas_device_types.h</code></td><td>Code that reads samples no longer needs a driver header.</td></tr>
+          <tr><td><code>atlas_sensor_api.h</code> split out of <code>atlas_rtos.h</code>; <code>atlas_rtos.h</code> no longer includes <code>atlas_board.h</code></td><td>The access API no longer drags in every driver (the overview shows its include count).</td></tr>
+          <tr><td><code>atlas_io_hardware.h</code> split out of <code>atlas_io.h</code></td><td>The board header no longer depends on the output owner's API.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="panel">
+      <h2>Still to do</h2>
+      <div class="table"><table>
+        <thead><tr><th>Item</th><th>Why</th><th>Effort</th></tr></thead>
+        <tbody>
+          <tr><td><code>atlas_io.h</code> includes <code>atlas_stabilization.h</code></td><td>The bench stabilization feature runs inside the output owner. Moving it out changes bench behaviour, so it was left as is.</td><td>Medium</td></tr>
+          <tr><td>One sensor table in the I/O task: per sensor <code>{probe, start, poll, period, valid bit}</code></td><td>Adding a sensor becomes one driver plus one table row. It changes runtime code, so it needs its own testing.</td><td>Medium</td></tr>
+          <tr><td>Bench sampling path in <code>atlas_bringup.c</code></td><td>The bench image samples the same chips with its own code; sharing the I/O task's path would remove the duplicate.</td><td>Medium</td></tr>
+          <tr><td>Bench-only blocking reads (<code>AtlasMs5611_Read</code>, <code>AtlasMmc5983ma_ReadField</code>)</td><td>Flight uses non-blocking <code>Start</code>/<code>Poll</code>; mark or move the blocking ones.</td><td>Small</td></tr>
+          <tr><td>IAR project (<code>EWARM/</code>)</td><td>Kept and updated; every file move needs a second edit there. Remove it if nobody builds with IAR.</td><td>Small (decision)</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <p class="muted" id="foot"></p>
+</div>
+
+<script>
+const MAP = __DATA__;
+(() => {
+  const M = MAP.modules, ORDER = MAP.order;
+  const LNAME = {common:'Common', transport:'Transport (bus)', sensor:'Sensor drivers', peripheral:'Other peripherals', platform:'Platform', link:'Radio link', flight:'Flight application', bench:'Bench application'};
+  const LDESC = {common:'App/common · status codes, time, sample types, ring buffer', transport:'App/drivers/transport · SPI and UART access shared by drivers', sensor:'App/drivers/sensors · one file per chip', peripheral:'App/drivers/peripherals · radio, BLE, buzzer, LED, ADC, SD, expansion, USB', platform:'App/platform · board, RTOS tasks that own hardware, the access API', link:'App/link · telemetry snapshot and radio framing', flight:'App/flight · phases, estimator, canard control (not drivers)', bench:'App/bench · bring-up and ServoBench tools (not drivers)'};
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const color = l => `var(--l-${l})`;
+  const fnIndex = {};
+  for (const [k, m] of Object.entries(M)) for (const f of m.functions) fnIndex[f.name] = {mod:k, f};
+  const total = Object.values(M).reduce((a, m) => a + m.functions.length, 0);
+  $('#foot').textContent = `${Object.keys(M).length} modules · ${total} public functions · extracted from the source by tools/analysis/map_drivers.py. Callers inside the same file are not listed.`;
+
+  /* ---------- views ---------- */
+  const views = ['overview','explore','how-to','structure'];
+  function show() {
+    const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+    for (const x of views) $('#v-' + x).hidden = x !== v;
+    document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.dataset.view === v ? 'page' : 'false'));
+  }
+  addEventListener('hashchange', show); show();
+  function go(view) { if (location.hash !== '#' + view) location.hash = view; else show(); }
+
+  /* ---------- overview ---------- */
+  const chip = k => `<button class="chip" data-mod="${k}"><i style="background:${color(M[k].layer)}"></i>${esc(k)}</button>`;
+  $('#lanes').innerHTML = ORDER.map(l => {
+    const ks = Object.keys(M).filter(k => M[k].layer === l).sort();
+    return `<div class="lane"><div class="name"><b style="color:${color(l)}">${LNAME[l]}</b><span class="muted" style="font-size:13px">${LDESC[l]}</span></div><div class="chips">${ks.map(chip).join('')}</div></div>`;
+  }).join('');
+  const F = [];
+  const DRIVER_LAYERS = ['transport','sensor','peripheral'];
+  const api = M.sensor_api;
+  if (api) {
+    const drv = api.pulls_in.filter(k => DRIVER_LAYERS.includes(M[k]?.layer));
+    F.push([drv.length ? 'warn' : 'info', `<b><code>atlas_sensor_api.h</code> pulls in ${api.pulls_in.length} headers</b>${drv.length ? `, including ${drv.map(k => `<code>atlas_${k}.h</code>`).join(', ')}, only when that driver is enabled in the build (BNO085 is off by default)` : ', and no driver'}. This is the header application code includes.`]);
+  }
+  for (const [k, m] of Object.entries(M)) if (m.pulls_in.length > 12 && !['flight','bench'].includes(m.layer))
+    F.push(['warn', `<b><code>atlas_${k}.h</code> pulls in ${m.pulls_in.length} headers.</b> Include it only where the full definition is needed.`]);
+  for (const [k, m] of Object.entries(M)) for (const u of m.upward)
+    F.push(['warn', `<b><code>atlas_${k}.h</code> includes <code>atlas_${u}.h</code></b>: ${LNAME[m.layer].toLowerCase()} depends on ${LNAME[M[u].layer].toLowerCase()}.`]);
+  F.push(['warn', `<b>Two owners call the same drivers.</b> The flight image samples through <code>atlas_rtos.c</code>; the bench image (<code>atlas_bringup.c</code>) has its own sampling code calling the drivers directly.`]);
+  const unused = Object.values(M).filter(m => ['sensor','transport'].includes(m.layer)).flatMap(m => m.functions.filter(f => !f.callers.length).map(f => f.name));
+  F.push(['info', `<b>${unused.length} sensor/transport functions have no caller outside their own file</b> (some are used by host tests or bench-only): ${unused.map(n => `<code>${esc(n)}</code>`).join(', ')}.`]);
+  $('#findings').innerHTML = F.map(([s, t]) => `<div class="finding"><span class="sev ${s}">${{bad:'Fix',warn:'Watch',info:'Note'}[s]}</span><p>${t}</p></div>`).join('');
+
+  /* ---------- explorer ---------- */
+  const shown = new Set(['common','transport','sensor','peripheral','platform']);
+  $('#filters').innerHTML = ORDER.map(l => `<label><input type="checkbox" id="flt-${l}" data-l="${l}" ${shown.has(l)?'checked':''}><i style="width:8px;height:8px;border-radius:2px;background:${color(l)}"></i>${LNAME[l].split(' ')[0]}</label>`).join('');
+  let current = 'adxl375', currentFn = null;
+  function renderIndex() {
+    $('#mods').innerHTML = ORDER.filter(l => shown.has(l)).map(l => {
+      const ks = Object.keys(M).filter(k => M[k].layer === l).sort();
+      return `<div><h4><i style="width:8px;height:8px;border-radius:2px;background:${color(l)};display:inline-block"></i>${LNAME[l]}</h4><ul>${ks.map(k => `<li><button class="link" data-mod="${k}" aria-pressed="${k===current}"><span>${esc(k)}</span><span class="n">${M[k].functions.length}</span></button></li>`).join('')}</ul></div>`;
+    }).join('');
+  }
+  function search(q) {
+    q = q.trim().toLowerCase();
+    const hits = $('#hits');
+    if (!q) { hits.hidden = true; $('#mods').hidden = false; return; }
+    const res = [];
+    for (const [k, m] of Object.entries(M)) {
+      if (k.includes(q) || m.brief.toLowerCase().includes(q)) res.push({t:'m', k, s:m.brief});
+      for (const f of m.functions) if (f.name.toLowerCase().includes(q) || f.brief.toLowerCase().includes(q)) res.push({t:'f', k, f});
+    }
+    hits.hidden = false; $('#mods').hidden = true;
+    hits.innerHTML = res.length ? res.slice(0, 80).map(x => x.t === 'm'
+      ? `<button class="link" data-mod="${x.k}"><span>module ${esc(x.k)}</span><small>${esc(x.s)}</small></button>`
+      : `<button class="link" data-fn="${x.f.name}"><span>${esc(x.f.name)}</span><small>${esc(x.k)} · ${esc(x.f.brief || 'no description')}</small></button>`).join('')
+      : `<p class="none">Nothing matches “${esc(q)}”. Try part of a name, e.g. Init, Fifo, Gnss.</p>`;
+  }
+  const fnChip = n => fnIndex[n] ? `<button class="chip" data-fn="${n}"><i style="background:${color(M[fnIndex[n].mod].layer)}"></i>${esc(n)}</button>` : `<span class="chip">${esc(n)}</span>`;
+  function callerChips(cs) {
+    if (!cs.length) return `<span class="none">No caller outside this file</span>`;
+    return `<div class="chips">${cs.map(c => fnIndex[c.func] ? fnChip(c.func) : `<span class="chip" title="internal function in ${esc(c.module)}"><i style="background:${color(M[c.module]?.layer||'consumer')}"></i>${esc(c.module)} · ${esc(c.func)}</span>`).join('')}</div>`;
+  }
+  function renderDetail() {
+    const m = M[current];
+    const incChips = a => a.length ? `<div class="chips">${a.filter(k => M[k]).map(chip).join('')}</div>` : `<span class="none">none</span>`;
+    $('#detail').innerHTML = `
+      <div class="panel">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span class="layer-tag" style="background:${color(m.layer)}">${LNAME[m.layer]}</span><h2 class="mono" style="font-family:var(--mono);font-size:20px">atlas_${esc(current)}</h2></div>
+        <p>${esc(m.brief || 'No file description.')}</p>
+        <dl class="kv">
+          <dt>Files</dt><dd><code>${esc(m.header)}</code>${m.source ? ` <code>${esc(m.source)}</code>` : ' <span class="muted">(header only)</span>'}</dd>
+          <dt>Header includes</dt><dd>${incChips(m.includes)}</dd>
+          <dt>Included by</dt><dd>${incChips(m.included_by)}</dd>
+          <dt>Source also uses</dt><dd>${incChips(m.src_includes)}</dd>
+          <dt>Pulls in</dt><dd>${m.pulls_in.length} Atlas header${m.pulls_in.length===1?'':'s'} when included${m.pulls_in.length > 6 ? ' <span class="sev warn">heavy</span>' : ''}</dd>
+        </dl>
+      </div>
+      <div class="panel">
+        <h3>Public functions (${m.functions.length})</h3>
+        <div>${m.functions.map(f => `
+          <details class="fn" data-name="${f.name}" ${f.name===currentFn?'open':''}>
+            <summary><code>${esc(f.name)}</code><small>${esc(f.brief || '')}</small></summary>
+            <div class="fnbody">
+              <pre>${esc(f.sig)}</pre>
+              <div class="row"><span>Calls</span>${f.calls.length ? `<div class="chips">${f.calls.map(fnChip).join('')}</div>` : '<span class="none">No other Atlas functions</span>'}</div>
+              <div class="row"><span>Hardware</span>${f.hal.length ? `<div class="chips">${f.hal.map(h => `<span class="chip"><i style="background:var(--l-transport)"></i>${esc(h)}</span>`).join('')}</div>` : '<span class="none">No direct HAL calls</span>'}</div>
+              <div class="row"><span>Called by</span>${callerChips(f.callers)}</div>
+              <button class="act" data-tree="${f.name}">Show call tree</button>
+            </div>
+          </details>`).join('') || '<p class="none">No public functions (types and constants only).</p>'}</div>
+      </div>
+      <div class="panel" id="treebox" ${currentFn ? '' : 'hidden'}></div>`;
+    if (currentFn) renderTree(currentFn);
+  }
+  function node(name, dir, path) {
+    const e = fnIndex[name];
+    if (!e) return `<li class="${name.startsWith('HAL_')?'hal':'leaf'}">${esc(name)}</li>`;
+    if (path.includes(name)) return `<li class="cyc">${esc(name)} (repeats)</li>`;
+    const kids = dir === 'down' ? [...e.f.calls, ...e.f.hal] : e.f.callers;
+    const label = `<span class="t-name" data-fn="${name}">${esc(name)}</span><span class="t-mod">${esc(e.mod)}</span>`;
+    if (!kids.length) return `<li>${label}</li>`;
+    return `<li><details data-dir="${dir}" data-name="${name}" data-path="${esc([...path, name].join(','))}"><summary>${label}</summary><ul></ul></details></li>`;
+  }
+  function fill(d) {
+    const ul = d.querySelector('ul'); if (ul.childElementCount) return;
+    const name = d.dataset.name, dir = d.dataset.dir, path = d.dataset.path.split(',');
+    const e = fnIndex[name];
+    if (dir === 'down') ul.innerHTML = [...e.f.calls, ...e.f.hal].map(n => node(n, 'down', path)).join('');
+    else ul.innerHTML = e.f.callers.map(c => fnIndex[c.func] ? node(c.func, 'up', path) : `<li class="leaf">${esc(c.func)}<span class="t-mod">${esc(c.module)} · internal</span></li>`).join('');
+  }
+  function renderTree(name) {
+    const box = $('#treebox'); if (!box) return;
+    box.hidden = false;
+    box.innerHTML = `<h3>Call tree · <code>${esc(name)}</code></h3>
+      <p class="muted" style="font-size:13px">Click ▸ to expand. Click a name to open its module. Grey = internal function or end of the chain; violet = STM32 HAL.</p>
+      <div class="treepair">
+        <div><h3 style="font-size:14px;margin-bottom:6px">What it calls ↓</h3><div class="tree"><ul>${node(name, 'down', [])}</ul></div></div>
+        <div><h3 style="font-size:14px;margin-bottom:6px">Who calls it ↑</h3><div class="tree"><ul>${node(name, 'up', [])}</ul></div></div>
+      </div>`;
+    box.querySelectorAll('.tree > ul > li > details').forEach(d => { d.open = true; fill(d); });
+  }
+  function openMod(k, fn) { current = k; currentFn = fn || null; renderIndex(); renderDetail(); }
+  function openFn(n) { const e = fnIndex[n]; if (!e) return; openMod(e.mod, n); requestAnimationFrame(() => document.querySelector(`details.fn[data-name="${n}"]`)?.scrollIntoView({block:'center'})); }
+
+  document.addEventListener('click', ev => {
+    const t = ev.target.closest('[data-mod],[data-fn],[data-tree]'); if (!t) return;
+    if (t.dataset.tree) { currentFn = t.dataset.tree; renderTree(currentFn); $('#treebox').scrollIntoView({block:'start'}); return; }
+    if (t.dataset.mod) { openMod(t.dataset.mod); go('explore'); }
+    else if (t.dataset.fn) { openFn(t.dataset.fn); go('explore'); }
+  });
+  document.addEventListener('toggle', ev => { const d = ev.target; if (d.matches?.('.tree details') && d.open) fill(d); }, true);
+  $('#q').addEventListener('input', e => search(e.target.value));
+  $('#filters').addEventListener('change', e => { const l = e.target.dataset.l; e.target.checked ? shown.add(l) : shown.delete(l); renderIndex(); });
+  openMod('adxl375', 'AtlasAdxl375_ReadSample');
+})();
+</script>

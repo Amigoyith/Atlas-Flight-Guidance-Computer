@@ -15,6 +15,7 @@
 | Know whether a subsystem is usable and how to accept it | [Systems and readiness](SYSTEMS.md) |
 | Use SD, USB, ADC, GPIO, PWM, pyro, expansion or commissioning APIs | [Peripheral services](PERIPHERALS.md) |
 | Build, test, add code, or review a change | [Development and engineering standards](DEVELOPMENT.md) |
+| Find where a function lives, who calls it, what application code should call | [Source layout](DEVELOPMENT.md#source-layout) and the generated driver map |
 | Change pins, clocks, DMA or interrupts in CubeMX and regenerate | [CubeMX regeneration](CUBEMX.md) |
 | Configure or tune the canard attitude controller (Fusion AHRS inputs) | [Canard control](CANARD_CONTROL.md) |
 | Airframe and canard numbers the controller needs (2026–27 baseline) | [Canard parameters](CANARD_PARAMETERS.md) |
