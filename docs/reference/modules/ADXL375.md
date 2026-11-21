@@ -11,7 +11,7 @@
 | `AtlasAdxl375_ReadSample()` | Reads XYZ in one six-byte burst and returns both signed counts and nominal g. |
 | `AtlasAdxl375_SetMeasurementEnabled()` | Performs an explicit, read-back-verified standby/measurement transition. |
 
-Source: [`atlas_adxl375.h`](../../../App/Inc/atlas_adxl375.h) and [`atlas_adxl375.c`](../../../App/Src/atlas_adxl375.c).
+Source: [`atlas_adxl375.h`](../../../App/drivers/sensors/atlas_adxl375.h) and [`atlas_adxl375.c`](../../../App/drivers/sensors/atlas_adxl375.c).
 
 ## Validation state
 

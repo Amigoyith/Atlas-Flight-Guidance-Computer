@@ -3,7 +3,7 @@
  * UART baud budgets and queue backpressure. UART transport itself is covered by
  * the host protocol suite; external device protocols and electrical IO are not modeled. */
 #include "service_model.h"
-#include "../../App/Src/atlas_expansion.c"
+#include "../../App/drivers/peripherals/atlas_expansion.c"
 #include <assert.h>
 #include <stdio.h>
 static UART_HandleTypeDef uart={.Instance=UART4,.Init={115200U}};

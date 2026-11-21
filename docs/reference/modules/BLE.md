@@ -13,7 +13,7 @@
 | `AtlasBle_WriteData()` / `ReadData()` | Move opaque transparent bytes only while the driver is explicitly in data mode. |
 | `AtlasBle_IsDtrAsserted()` | Reads the module-to-MCU active-low status/connection-control output. |
 
-Source: [`atlas_ble.h`](../../../App/Inc/atlas_ble.h) and [`atlas_ble.c`](../../../App/Src/atlas_ble.c).
+Source: [`atlas_ble.h`](../../../App/drivers/peripherals/atlas_ble.h) and [`atlas_ble.c`](../../../App/drivers/peripherals/atlas_ble.c).
 
 ## Validation state
 

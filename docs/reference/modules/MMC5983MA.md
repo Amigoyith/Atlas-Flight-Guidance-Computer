@@ -12,7 +12,7 @@
 | `AtlasMmc5983ma_ReadFieldSetReset()` | Takes explicit SET and RESET conversions and cancels bridge offset by half-difference. |
 | `AtlasMmc5983ma_ReadTemperature()` | Triggers the internal temperature conversion and applies the documented nominal equation. |
 
-Source: [`atlas_mmc5983ma.h`](../../../App/Inc/atlas_mmc5983ma.h) and [`atlas_mmc5983ma.c`](../../../App/Src/atlas_mmc5983ma.c).
+Source: [`atlas_mmc5983ma.h`](../../../App/drivers/sensors/atlas_mmc5983ma.h) and [`atlas_mmc5983ma.c`](../../../App/drivers/sensors/atlas_mmc5983ma.c).
 
 ## Validation state
 

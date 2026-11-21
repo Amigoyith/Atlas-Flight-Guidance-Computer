@@ -15,7 +15,7 @@
 | `AtlasRfd900x_ExitCommandMode()` | Requires acknowledged `ATO` before returning to transparent state. |
 | `AtlasRfd900x_ReconfigureHostBaud()` | Changes only the MCU UART to a baud already configured in the modem. |
 
-Source: [`atlas_rfd900x.h`](../../../App/Inc/atlas_rfd900x.h) and [`atlas_rfd900x.c`](../../../App/Src/atlas_rfd900x.c).
+Source: [`atlas_rfd900x.h`](../../../App/drivers/peripherals/atlas_rfd900x.h) and [`atlas_rfd900x.c`](../../../App/drivers/peripherals/atlas_rfd900x.c).
 
 ## Correct technology boundary
 

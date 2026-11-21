@@ -64,7 +64,7 @@ Explicit ping/ACK work has priority over a telemetry send in that owner iteratio
 
 All values are little-endian 32-bit words. Signed measurements use two's complement;
 `INT32_MIN` means an unavailable scaled measurement. Reserved words are zero. The stable
-field offsets are in [atlas_telemetry.h](../App/Inc/atlas_telemetry.h); the laptop mapping is
+field offsets are in [atlas_telemetry.h](../App/link/atlas_telemetry.h); the laptop mapping is
 in [remote_telemetry.py](../tools/bringup/remote_telemetry.py). No C structure padding is sent.
 
 | Words | Contents |

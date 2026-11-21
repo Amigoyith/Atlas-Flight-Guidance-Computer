@@ -12,7 +12,7 @@
 | `AtlasBuzzer_Service()` | Stops a scheduled beep when its deadline is reached. |
 | `AtlasBuzzer_Stop()` | Stops both channels to eliminate differential drive. |
 
-Source: [`atlas_buzzer.h`](../../../App/Inc/atlas_buzzer.h) and [`atlas_buzzer.c`](../../../App/Src/atlas_buzzer.c).
+Source: [`atlas_buzzer.h`](../../../App/drivers/peripherals/atlas_buzzer.h) and [`atlas_buzzer.c`](../../../App/drivers/peripherals/atlas_buzzer.c).
 
 ## Validation state
 

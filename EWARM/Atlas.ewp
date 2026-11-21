@@ -353,7 +353,14 @@
         </option>
         <option>
           <name>CCIncludePath2</name>
-          <state>$PROJ_DIR$/../App/Inc</state>
+          <state>$PROJ_DIR$/../App/common</state>
+          <state>$PROJ_DIR$/../App/drivers/transport</state>
+          <state>$PROJ_DIR$/../App/drivers/sensors</state>
+          <state>$PROJ_DIR$/../App/drivers/peripherals</state>
+          <state>$PROJ_DIR$/../App/platform</state>
+          <state>$PROJ_DIR$/../App/link</state>
+          <state>$PROJ_DIR$/../App/flight</state>
+          <state>$PROJ_DIR$/../App/bench</state>
           <state>$PROJ_DIR$/../ThirdParty/CEVA/sh2</state>
           <state>$PROJ_DIR$/../ThirdParty/Fusion/Fusion</state>
           <state>$PROJ_DIR$/../ThirdParty/FreeRTOS-Kernel/include</state>
@@ -1105,47 +1112,47 @@
       </group>
       <group>
         <name>Atlas Drivers</name>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_adxl375.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_ble.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_bno085.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_board.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_boot.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/sensors/atlas_adxl375.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/peripherals/atlas_ble.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/sensors/atlas_bno085.c</name></file>
+        <file><name>$PROJ_DIR$/../App/platform/atlas_board.c</name></file>
+        <file><name>$PROJ_DIR$/../App/platform/atlas_boot.c</name></file>
         <file><name>$PROJ_DIR$/atlas_boot_branch.s</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_buzzer.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_canard.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_canard_fusion.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_clock_map.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_gnss.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_imu_stream.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_led.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_lsm6dsv16b.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_mmc5983ma.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_ms5611.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_analog.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_io.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_stabilization.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_expansion.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_flight.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_flight_app.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_flight_estimator.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_pyro_policy.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_rfd900x.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_radio_link.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_telemetry.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_telemetry_boot.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_rtos.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_rtos_policy.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_sample_ring.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_sd.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_spi_device.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_status.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_time.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_storage.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_bringup.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_bringup_protocol.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_usb.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_usb_cdc.c</name></file>
-        <file><name>$PROJ_DIR$/../App/Src/atlas_uart_transport.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/peripherals/atlas_buzzer.c</name></file>
+        <file><name>$PROJ_DIR$/../App/flight/atlas_canard.c</name></file>
+        <file><name>$PROJ_DIR$/../App/flight/atlas_canard_fusion.c</name></file>
+        <file><name>$PROJ_DIR$/../App/common/atlas_clock_map.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/sensors/atlas_gnss.c</name></file>
+        <file><name>$PROJ_DIR$/../App/platform/atlas_imu_stream.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/peripherals/atlas_led.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/sensors/atlas_lsm6dsv16b.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/sensors/atlas_mmc5983ma.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/sensors/atlas_ms5611.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/peripherals/atlas_analog.c</name></file>
+        <file><name>$PROJ_DIR$/../App/platform/atlas_io.c</name></file>
+        <file><name>$PROJ_DIR$/../App/bench/atlas_stabilization.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/peripherals/atlas_expansion.c</name></file>
+        <file><name>$PROJ_DIR$/../App/flight/atlas_flight.c</name></file>
+        <file><name>$PROJ_DIR$/../App/flight/atlas_flight_app.c</name></file>
+        <file><name>$PROJ_DIR$/../App/flight/atlas_flight_estimator.c</name></file>
+        <file><name>$PROJ_DIR$/../App/platform/atlas_pyro_policy.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/peripherals/atlas_rfd900x.c</name></file>
+        <file><name>$PROJ_DIR$/../App/link/atlas_radio_link.c</name></file>
+        <file><name>$PROJ_DIR$/../App/link/atlas_telemetry.c</name></file>
+        <file><name>$PROJ_DIR$/../App/link/atlas_telemetry_boot.c</name></file>
+        <file><name>$PROJ_DIR$/../App/platform/atlas_rtos.c</name></file>
+        <file><name>$PROJ_DIR$/../App/platform/atlas_rtos_policy.c</name></file>
+        <file><name>$PROJ_DIR$/../App/common/atlas_sample_ring.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/peripherals/atlas_sd.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/transport/atlas_spi_device.c</name></file>
+        <file><name>$PROJ_DIR$/../App/common/atlas_status.c</name></file>
+        <file><name>$PROJ_DIR$/../App/common/atlas_time.c</name></file>
+        <file><name>$PROJ_DIR$/../App/platform/atlas_storage.c</name></file>
+        <file><name>$PROJ_DIR$/../App/bench/atlas_bringup.c</name></file>
+        <file><name>$PROJ_DIR$/../App/bench/atlas_bringup_protocol.c</name></file>
+        <file><name>$PROJ_DIR$/../App/platform/atlas_usb.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/peripherals/atlas_usb_cdc.c</name></file>
+        <file><name>$PROJ_DIR$/../App/drivers/transport/atlas_uart_transport.c</name></file>
       </group>
       <group>
         <name>FATFS</name>

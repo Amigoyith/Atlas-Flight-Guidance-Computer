@@ -367,7 +367,7 @@ The diagnostic supervisor refreshes IWDG while console, sensor owner and success
 
 ## 9. Protocol and implementation reference
 
-Normal Debug/Release and diagnostic Bringup/BringupRelease are **separate compile-time profiles**, not a runtime mode switch. Source entry is [atlas_bringup.c](../App/Src/atlas_bringup.c); pure framing/formatting is [atlas_bringup_protocol.c](../App/Src/atlas_bringup_protocol.c). Dashboard code is [tools/bringup](../tools/bringup/). Owner/task details are in [RTOS](reference/RTOS.md#diagnostic-profile).
+Normal Debug/Release and diagnostic Bringup/BringupRelease are **separate compile-time profiles**, not a runtime mode switch. Source entry is [atlas_bringup.c](../App/bench/atlas_bringup.c); pure framing/formatting is [atlas_bringup_protocol.c](../App/bench/atlas_bringup_protocol.c). Dashboard code is [tools/bringup](../tools/bringup/). Owner/task details are in [RTOS](reference/RTOS.md#diagnostic-profile).
 
 ### Manual terminal alternative
 

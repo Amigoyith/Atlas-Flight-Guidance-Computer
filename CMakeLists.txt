@@ -59,45 +59,45 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    App/Src/atlas_adxl375.c
-    App/Src/atlas_analog.c
-    App/Src/atlas_ble.c
-    App/Src/atlas_board.c
-    App/Src/atlas_boot.c
-    App/Src/atlas_bringup.c
-    App/Src/atlas_bringup_protocol.c
-    App/Src/atlas_buzzer.c
-    App/Src/atlas_canard.c
-    App/Src/atlas_canard_fusion.c
-    App/Src/atlas_clock_map.c
-    App/Src/atlas_gnss.c
-    App/Src/atlas_imu_stream.c
-    App/Src/atlas_expansion.c
-    App/Src/atlas_flight.c
-    App/Src/atlas_flight_app.c
-    App/Src/atlas_flight_estimator.c
-    App/Src/atlas_io.c
-    App/Src/atlas_led.c
-    App/Src/atlas_lsm6dsv16b.c
-    App/Src/atlas_mmc5983ma.c
-    App/Src/atlas_ms5611.c
-    App/Src/atlas_pyro_policy.c
-    App/Src/atlas_rfd900x.c
-    App/Src/atlas_radio_link.c
-    App/Src/atlas_telemetry.c
-    App/Src/atlas_telemetry_boot.c
-    App/Src/atlas_rtos.c
-    App/Src/atlas_rtos_policy.c
-    App/Src/atlas_sample_ring.c
-    App/Src/atlas_sd.c
-    App/Src/atlas_spi_device.c
-    App/Src/atlas_status.c
-    App/Src/atlas_stabilization.c
-    App/Src/atlas_storage.c
-    App/Src/atlas_time.c
-    App/Src/atlas_uart_transport.c
-    App/Src/atlas_usb.c
-    App/Src/atlas_usb_cdc.c
+    App/drivers/sensors/atlas_adxl375.c
+    App/drivers/peripherals/atlas_analog.c
+    App/drivers/peripherals/atlas_ble.c
+    App/platform/atlas_board.c
+    App/platform/atlas_boot.c
+    App/bench/atlas_bringup.c
+    App/bench/atlas_bringup_protocol.c
+    App/drivers/peripherals/atlas_buzzer.c
+    App/flight/atlas_canard.c
+    App/flight/atlas_canard_fusion.c
+    App/common/atlas_clock_map.c
+    App/drivers/sensors/atlas_gnss.c
+    App/platform/atlas_imu_stream.c
+    App/drivers/peripherals/atlas_expansion.c
+    App/flight/atlas_flight.c
+    App/flight/atlas_flight_app.c
+    App/flight/atlas_flight_estimator.c
+    App/platform/atlas_io.c
+    App/drivers/peripherals/atlas_led.c
+    App/drivers/sensors/atlas_lsm6dsv16b.c
+    App/drivers/sensors/atlas_mmc5983ma.c
+    App/drivers/sensors/atlas_ms5611.c
+    App/platform/atlas_pyro_policy.c
+    App/drivers/peripherals/atlas_rfd900x.c
+    App/link/atlas_radio_link.c
+    App/link/atlas_telemetry.c
+    App/link/atlas_telemetry_boot.c
+    App/platform/atlas_rtos.c
+    App/platform/atlas_rtos_policy.c
+    App/common/atlas_sample_ring.c
+    App/drivers/peripherals/atlas_sd.c
+    App/drivers/transport/atlas_spi_device.c
+    App/common/atlas_status.c
+    App/bench/atlas_stabilization.c
+    App/platform/atlas_storage.c
+    App/common/atlas_time.c
+    App/drivers/transport/atlas_uart_transport.c
+    App/platform/atlas_usb.c
+    App/drivers/peripherals/atlas_usb_cdc.c
     ThirdParty/Fusion/Fusion/FusionAhrs.c
     ThirdParty/FreeRTOS-Kernel/list.c
     ThirdParty/FreeRTOS-Kernel/queue.c
@@ -109,7 +109,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 # BNO085 driver and CEVA SH-2 stack only when the BNO085 is enabled (no code or RAM otherwise)
 if(ATLAS_USE_BNO085)
     target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-        App/Src/atlas_bno085.c
+        App/drivers/sensors/atlas_bno085.c
         ThirdParty/CEVA/sh2/sh2.c
         ThirdParty/CEVA/sh2/sh2_SensorValue.c
         ThirdParty/CEVA/sh2/sh2_util.c
@@ -119,7 +119,14 @@ endif()
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    App/Inc
+    App/common
+    App/drivers/transport
+    App/drivers/sensors
+    App/drivers/peripherals
+    App/platform
+    App/link
+    App/flight
+    App/bench
     ThirdParty/CEVA/sh2
     ThirdParty/Fusion/Fusion
     ThirdParty/FreeRTOS-Kernel/include

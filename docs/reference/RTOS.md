@@ -40,7 +40,7 @@ Work/results have two static entries each; console replies have four retained sl
 | `AtlasTime_DelayMs()` / `StartCounter()` | Minimum elapsed waits and idempotent shared-timer startup |
 | `AtlasStorage_*`, `AtlasUsb_*`, `AtlasIo_*`, `AtlasExpansion_*` | Separate owned peripheral services |
 
-Per-argument data tags are in the [RTOS](../../App/Inc/atlas_rtos.h), [policy](../../App/Inc/atlas_rtos_policy.h), [board](../../App/Inc/atlas_board.h) and [time](../../App/Inc/atlas_time.h) headers.
+Per-argument data tags are in the [RTOS](../../App/platform/atlas_rtos.h), [policy](../../App/platform/atlas_rtos_policy.h), [board](../../App/platform/atlas_board.h) and [time](../../App/common/atlas_time.h) headers.
 
 ## Layers and startup
 

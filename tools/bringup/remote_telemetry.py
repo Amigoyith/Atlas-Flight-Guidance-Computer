@@ -2,7 +2,7 @@
 
 Major functions: validate_remote checks the gateway envelope; decode_snapshot
 checks the whole-snapshot CRC again and maps the fixed 128-word wire schema.
-Offsets are specified by App/Inc/atlas_telemetry.h and docs/REMOTE_TELEMETRY.md.
+Offsets are specified by App/link/atlas_telemetry.h and docs/REMOTE_TELEMETRY.md.
 """
 from __future__ import annotations
 import binascii
@@ -29,7 +29,7 @@ def _signed(n):
 
 
 def decode_flight(w) -> dict:
-    """Map a flight-image snapshot (App/Src/atlas_flight_app.c, TM_PROFILE 2).
+    """Map a flight-image snapshot (App/flight/atlas_flight_app.c, TM_PROFILE 2).
 
     The flight image keeps the direct-sensor words and reuses the BNO085, INIT,
     COUNT and ERRORS words for flight state; docs/FLIGHT_STATE_MACHINE.md lists them.

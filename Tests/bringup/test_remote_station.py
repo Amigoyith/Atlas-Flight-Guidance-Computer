@@ -29,7 +29,7 @@ def sample():
 
 
 def flight_sample():
-    """Pad-ready flight-image snapshot packed as App/Src/atlas_flight_app.c does."""
+    """Pad-ready flight-image snapshot packed as App/flight/atlas_flight_app.c does."""
     w=[0]*128
     w[0:4]=[0x31534c54,2000,0x020200,2]
     w[5:8]=[0,0,1000];w[10]=1000;w[12]=4000           # ADXL pad mean (mg), nose +Z, still 4 s

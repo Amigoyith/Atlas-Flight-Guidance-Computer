@@ -6,7 +6,8 @@
  * This includes the real module to inspect private ownership state. The timer/DMA
  * event model is NOT proof of silicon routing, pulse width or electrical safety.
  */
-#include "../../App/Src/atlas_io.c"
+#include "atlas_rtos.h" /* mock from Tests/services/mocks, included first */
+#include "../../App/platform/atlas_io.c"
 #include <assert.h>
 #include <stdio.h>
 #include <setjmp.h>

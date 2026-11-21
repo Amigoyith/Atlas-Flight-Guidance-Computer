@@ -29,12 +29,12 @@ uint32_t HAL_GetUIDw2(void)
 uint32_t HAL_NVIC_GetPriorityGrouping(void);
 HAL_StatusTypeDef HAL_IWDG_Refresh(IWDG_HandleTypeDef *watchdog);
 void vTaskStartScheduler(void);
-#include "../../App/Inc/atlas_rtos.h"
+#include "../../App/platform/atlas_rtos.h"
 /* Give the unused hardware scheduler entry internal linkage in this test TU.
  * Optimizing the unreachable hardware paths avoids fake success-driver stubs. */
 static AtlasStatus AtlasBringup_Start(AtlasBoard *board, IWDG_HandleTypeDef *watchdog)
     __attribute__((unused));
-#include "../../App/Src/atlas_bringup.c"
+#include "../../App/bench/atlas_bringup.c"
 #include <stdio.h>
 
 static AtlasIoSnapshot test_io;

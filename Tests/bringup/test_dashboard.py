@@ -117,7 +117,7 @@ class ProtocolTests(unittest.TestCase):
     def test_fixture_contracts_match_firmware_and_guide(self):
         """@brief Cross-check exact payloads/lengths in C, desktop fixture and operator guide."""
         root = Path(__file__).resolve().parents[2]
-        source = (root / 'App/Src/atlas_bringup.c').read_text()
+        source = (root / 'App/bench/atlas_bringup.c').read_text()
         strings = {}
         for key in ('BENCH_SD_TEXT', 'BENCH_TEST_TEXT'):
             match = re.search(r'#define\s+' + key + r'\s+("[^\n]+")', source)

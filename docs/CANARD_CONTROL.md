@@ -1,6 +1,6 @@
 # Canard control
 
-[`atlas_canard.c`](../App/Src/atlas_canard.c) is a PID attitude controller for canards. It takes the outputs of the [Fusion AHRS](https://github.com/xioTechnologies/Fusion) and returns a deflection and a servo pulse for each canard. It is a pure calculation module. In the flight image, [`atlas_flight_app.c`](../App/Src/atlas_flight_app.c) runs it during upward coast only, fed by the flight estimator; PWM output stays off until the vehicle's servo limits are qualified. See [Flight state machine](FLIGHT_STATE_MACHINE.md).
+[`atlas_canard.c`](../App/flight/atlas_canard.c) is a PID attitude controller for canards. It takes the outputs of the [Fusion AHRS](https://github.com/xioTechnologies/Fusion) and returns a deflection and a servo pulse for each canard. It is a pure calculation module. In the flight image, [`atlas_flight_app.c`](../App/flight/atlas_flight_app.c) runs it during upward coast only, fed by the flight estimator; PWM output stays off until the vehicle's servo limits are qualified. See [Flight state machine](FLIGHT_STATE_MACHINE.md).
 
 ## What it does
 
@@ -46,7 +46,7 @@ The 3.3 V HIGH level has no margin: any droop in the MCU supply puts the signal 
 
 ## Feeding it from Fusion
 
-Fusion ([xioTechnologies/Fusion](https://github.com/xioTechnologies/Fusion), submodule `ThirdParty/Fusion`) runs inside the stabilization estimator ([`atlas_stabilization.c`](../App/Src/atlas_stabilization.c)), configured for **ENU**. Before launch, the estimator fuses gyro and accelerometer (plus the magnetometer, if enabled). From launch onward it is gyro-only. [`atlas_canard_fusion.c`](../App/Src/atlas_canard_fusion.c) turns its state into controller input:
+Fusion ([xioTechnologies/Fusion](https://github.com/xioTechnologies/Fusion), submodule `ThirdParty/Fusion`) runs inside the stabilization estimator ([`atlas_stabilization.c`](../App/bench/atlas_stabilization.c)), configured for **ENU**. Before launch, the estimator fuses gyro and accelerometer (plus the magnetometer, if enabled). From launch onward it is gyro-only. [`atlas_canard_fusion.c`](../App/flight/atlas_canard_fusion.c) turns its state into controller input:
 
 ```c
 AtlasStabilization_Update(&est, &sample, &calibration, now_ms);   /* Fusion step */
@@ -122,7 +122,7 @@ It runs inside the existing [four-servo stabilization mode](STABILIZATION.md), o
 - All four servos start together at 1500 µs.
 - Commands go out every 5 ms.
 
-Any invalid controller input stops PWM and latches a stabilization fault. Only the target source changes. See `io_roll_test_start()` and `io_roll_test_step()` in [`atlas_io.c`](../App/Src/atlas_io.c).
+Any invalid controller input stops PWM and latches a stabilization fault. Only the target source changes. See `io_roll_test_start()` and `io_roll_test_step()` in [`atlas_io.c`](../App/platform/atlas_io.c).
 
 **Build and flash.** It is the ServoBench image with one CMake flag:
 

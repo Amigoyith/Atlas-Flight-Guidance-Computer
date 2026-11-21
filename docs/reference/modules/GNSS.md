@@ -14,7 +14,7 @@
 | `AtlasGnss_GetLatestNavPvt()` | Copies the most recent complete 92-byte NAV-PVT solution. |
 | `AtlasGnss_OnPpsCapture()` | Records a TIM2 capture and wrap-safe pulse period in ISR context. |
 
-Source: [`atlas_gnss.h`](../../../App/Inc/atlas_gnss.h) and [`atlas_gnss.c`](../../../App/Src/atlas_gnss.c).
+Source: [`atlas_gnss.h`](../../../App/drivers/sensors/atlas_gnss.h) and [`atlas_gnss.c`](../../../App/drivers/sensors/atlas_gnss.c).
 
 ## Validation state
 

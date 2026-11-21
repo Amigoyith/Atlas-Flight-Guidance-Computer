@@ -45,11 +45,11 @@ $requiredPaths = @(
     "docs\README.md",
     "docs\QUICK_START.md",
     "docs\startup.md",
-    "App\Inc\atlas_build.h",
-    "App\Inc\atlas_bringup.h",
-    "App\Inc\atlas_bringup_protocol.h",
-    "App\Src\atlas_bringup.c",
-    "App\Src\atlas_bringup_protocol.c",
+    "App\common\atlas_build.h",
+    "App\bench\atlas_bringup.h",
+    "App\bench\atlas_bringup_protocol.h",
+    "App\bench\atlas_bringup.c",
+    "App\bench\atlas_bringup_protocol.c",
     "tools\bringup\dashboard.py",
     "tools\bringup\protocol.py",
     "tools\bringup\image_check.py",
@@ -76,13 +76,13 @@ $requiredPaths = @(
     "Tests\services\test_storage_owner.c",
     "Tests\services\test_expansion.c",
     "Tests\services\test_sysmem.c",
-    "App\Inc\FreeRTOSConfig.h",
-    "App\Inc\atlas_rtos.h",
-    "App\Inc\atlas_rtos_policy.h",
-    "App\Inc\atlas_time.h",
-    "App\Src\atlas_rtos.c",
-    "App\Src\atlas_rtos_policy.c",
-    "App\Src\atlas_time.c",
+    "App\platform\FreeRTOSConfig.h",
+    "App\platform\atlas_rtos.h",
+    "App\platform\atlas_rtos_policy.h",
+    "App\common\atlas_time.h",
+    "App\platform\atlas_rtos.c",
+    "App\platform\atlas_rtos_policy.c",
+    "App\common\atlas_time.c",
     "ThirdParty\FreeRTOS-Kernel\LICENSE",
     "ThirdParty\FreeRTOS-Kernel\README.md"
 )
@@ -143,8 +143,14 @@ foreach ($file in $projectSources) {
     }
 }
 
-$appSourceDirectory = Join-Path $repositoryRoot "App\Src"
-foreach ($file in (Get-ChildItem -LiteralPath $appSourceDirectory -File -Filter "*.c")) {
+# Atlas sources live in layer folders under App/ (common, drivers/*, platform, link,
+# flight, bench); App/CubeOverrides holds CubeMX replacements and is checked separately.
+$appSourceRoot = Join-Path $repositoryRoot "App"
+$appCubeOverrides = Join-Path $appSourceRoot "CubeOverrides"
+$appSources = @(Get-ChildItem -LiteralPath $appSourceRoot -Recurse -File -Filter "*.c" |
+    Where-Object { -not $_.FullName.StartsWith($appCubeOverrides + [System.IO.Path]::DirectorySeparatorChar,
+        [System.StringComparison]::OrdinalIgnoreCase) })
+foreach ($file in $appSources) {
     if ($file.Name -eq "atlas_time.c") {
         continue
     }
@@ -161,10 +167,9 @@ $iarPath = Join-Path $repositoryRoot "EWARM\Atlas.ewp"
 if ((Test-Path -LiteralPath $cmakePath) -and (Test-Path -LiteralPath $iarPath)) {
     $cmake = (Get-Content -LiteralPath $cmakePath -Raw -Encoding UTF8).Replace('\', '/')
     $iar = (Get-Content -LiteralPath $iarPath -Raw -Encoding UTF8).Replace('\', '/')
-    $appSources = @(Get-ChildItem -LiteralPath $appSourceDirectory -File -Filter "*.c")
     foreach ($file in $appSources) {
-        $cmakeNeedle = "App/Src/$($file.Name)"
-        $iarNeedle = "../App/Src/$($file.Name)"
+        $cmakeNeedle = (Get-RepositoryRelativePath -Path $file.FullName).Replace('\', '/')
+        $iarNeedle = "../$cmakeNeedle"
         if (-not $cmake.Contains($cmakeNeedle)) {
             $failures.Add("App source missing from CMake target: $($file.Name)")
         }

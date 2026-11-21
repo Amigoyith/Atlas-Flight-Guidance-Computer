@@ -3,7 +3,8 @@
  * checks copied queues/rings; scripts test loss during init, unplug and TX timeout.
  * The real CDC/core is exercised separately in test_usb_cdc.c. No real bus is used. */
 #include "service_model.h"
-#include "../../App/Src/atlas_usb.c"
+#include "atlas_rtos.h" /* mock from Tests/services/mocks, included first */
+#include "../../App/platform/atlas_usb.c"
 #include <assert.h>
 #include <stdio.h>
 USBD_HandleTypeDef hUsbDeviceFS;

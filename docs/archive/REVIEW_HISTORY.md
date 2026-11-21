@@ -452,7 +452,7 @@ P1 means a bring-up/operational blocker or serious latent integration risk. P2 m
 
 ### Baseline review: R01: GNSS startup restarts an already-running timer
 
-Sources: [board startup](../../App/Src/atlas_board.c), [BNO085 init](../../App/Src/atlas_bno085.c), [GNSS init](../../App/Src/atlas_gnss.c), [bundled HAL timer](../../Drivers/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_tim.c).
+Sources: [board startup](../../App/platform/atlas_board.c), [BNO085 init](../../App/drivers/sensors/atlas_bno085.c), [GNSS init](../../App/drivers/sensors/atlas_gnss.c), [bundled HAL timer](../../Drivers/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_tim.c).
 
 `AtlasBoard_Init()` passes the same TIM2 handle to BNO085 and then GNSS. BNO085 calls `HAL_TIM_Base_Start()`; the HAL changes the handle state from READY to BUSY. GNSS calls that function again, but this HAL rejects any state other than READY. GNSS returns `ATLAS_ERROR_IO` before its MON-VER poll and the RAM configuration is not ready.
 
@@ -462,7 +462,7 @@ Required correction: establish one owner/start point for TIM2 while preserving B
 
 ### Baseline review: R02: RTOS waits do not guarantee minimum device delays
 
-Sources: [time helper](../../App/Src/atlas_time.c), [MS5611 conversion](../../App/Src/atlas_ms5611.c), [BLE transition](../../App/Src/atlas_ble.c). Primary references: [FreeRTOS tick resolution](https://www.freertos.org/Documentation/02-Kernel/05-RTOS-implementation-tutorial/02-Building-blocks/11-Tick-Resolution), [TE MS5611 datasheet](https://www.te.com/commerce/DocumentDelivery/DDEController?Action=srchrtrv&DocFormat=pdf&DocLang=English&DocNm=MS5611-01BA03&DocType=Data+Sheet&PartCntxt=MS561101BA03-50), [u-blox data-mode timing, section 5.1.4](https://content.u-blox.com/sites/default/files/u-connectXpress-ATCommands-Manual_UBX-14044127.pdf?hash=undefined).
+Sources: [time helper](../../App/common/atlas_time.c), [MS5611 conversion](../../App/drivers/sensors/atlas_ms5611.c), [BLE transition](../../App/drivers/peripherals/atlas_ble.c). Primary references: [FreeRTOS tick resolution](https://www.freertos.org/Documentation/02-Kernel/05-RTOS-implementation-tutorial/02-Building-blocks/11-Tick-Resolution), [TE MS5611 datasheet](https://www.te.com/commerce/DocumentDelivery/DDEController?Action=srchrtrv&DocFormat=pdf&DocLang=English&DocNm=MS5611-01BA03&DocType=Data+Sheet&PartCntxt=MS561101BA03-50), [u-blox data-mode timing, section 5.1.4](https://content.u-blox.com/sites/default/files/u-connectXpress-ATCommands-Manual_UBX-14044127.pdf?hash=undefined).
 
 The running-scheduler branch converts milliseconds to ticks and calls `vTaskDelay()` without accounting for phase within the current tick. At 1 kHz, N ticks can wait only just over N−1 milliseconds. The header's “at least” promise is false.
 
@@ -510,7 +510,7 @@ Required correction: select memory reachable by the specific DMA master (SDMMC1'
 
 ### Baseline review: R07: USB is not a complete or started CDC service
 
-Sources: [USB device](../../USB_DEVICE/App/usb_device.c), [CDC interface](../../USB_DEVICE/App/usbd_cdc_if.c), [PCD setup](../../USB_DEVICE/Target/usbd_conf.c), [GPIO callback routing](../../App/Src/atlas_board.c).
+Sources: [USB device](../../USB_DEVICE/App/usb_device.c), [CDC interface](../../USB_DEVICE/App/usbd_cdc_if.c), [PCD setup](../../USB_DEVICE/Target/usbd_conf.c), [GPIO callback routing](../../App/platform/atlas_board.c).
 
 `MX_USB_DEVICE_Init()` has no caller, so ordinary boot does not enumerate. Merely adding that call would still leave `CDC_Receive_FS()` discarding incoming bytes, control requests (including GET_LINE_CODING) unimplemented, and no task-owned command/console service.
 
@@ -522,7 +522,7 @@ Required correction: complete the initialization/VBUS lifecycle, valid CDC contr
 
 ### Baseline review: R08: GNSS parser has no truncated-frame age limit
 
-Source: the length/discard states in [atlas_gnss.c](../../App/Src/atlas_gnss.c).
+Source: the length/discard states in [atlas_gnss.c](../../App/drivers/sensors/atlas_gnss.c).
 
 An oversized UBX length enters discard mode for the entire declared payload plus checksum. There is no inter-byte/frame timeout. A header declaring 65535 bytes followed by a long gap and a valid NAV-PVT can leave that valid frame treated as discarded payload.
 
@@ -542,7 +542,7 @@ Disposition: incorrect documentation is corrected in this change. Neither the sc
 
 ### Baseline review: R10: Deadline checks do not cover release lateness
 
-Source: `atlas_rtos_application_task()`, `atlas_rtos_io_task()` and supervisor policy in [RTOS implementation](../../App/Src/atlas_rtos.c).
+Source: `atlas_rtos_application_task()`, `atlas_rtos_io_task()` and supervisor policy in [RTOS implementation](../../App/platform/atlas_rtos.c).
 
 The application measures elapsed time starting **after** `vTaskDelayUntil()` returns. It catches a slow snapshot/hook cycle, but not a late task release caused by higher-priority I/O/interrupts. A task can start well after its scheduled deadline, finish quickly, and still advance its heartbeat within the 100 ms supervisor interval. For example, stream commands permit a 50 ms synchronous UART timeout in priority-4 `AtlasIO`; a blocked BLE transmit can delay priority-3 control without that wait being included in the control cycle's elapsed-time check.
 
@@ -552,7 +552,7 @@ Required correction: define and measure release jitter, complete response deadli
 
 ### Baseline review: R11: Configured peripherals are not complete services
 
-Sources: [main](../../Core/Src/main.c), [RTOS command/snapshot API](../../App/Inc/atlas_rtos.h), [FatFs configuration](../../FATFS/Target/ffconf.h), and per-system sources linked in [Systems](../SYSTEMS.md).
+Sources: [main](../../Core/Src/main.c), [RTOS command/snapshot API](../../App/platform/atlas_rtos.h), [FatFs configuration](../../FATFS/Target/ffconf.h), and per-system sources linked in [Systems](../SYSTEMS.md).
 
 - **SD:** no mount/open/write/logger, removal lifecycle or valid file-time service; card detection always reports present.
 - **BLE/RFD900x:** identity/transport or configuration helpers are not a commissioned peer link. BLE ordinary boot does not activate the complete SPS path. General configuration is not exposed in the RTOS queue; persistent changes must remain deliberate. No project framing/security/reconnect layer exists.

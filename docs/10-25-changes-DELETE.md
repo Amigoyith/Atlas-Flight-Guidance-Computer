@@ -10,7 +10,7 @@ Branch: `mohan_fusion_xio` (from `main`). Nothing is committed. Fusion is staged
 
 ## 2. Estimator now runs on Fusion
 
-[App/Src/atlas_stabilization.c](../App/Src/atlas_stabilization.c) and [App/Inc/atlas_stabilization.h](../App/Inc/atlas_stabilization.h):
+[App/bench/atlas_stabilization.c](../App/bench/atlas_stabilization.c) and [App/bench/atlas_stabilization.h](../App/bench/atlas_stabilization.h):
 
 - The hand-written gyro rotation plus accelerometer blend is replaced by `FusionAhrsUpdate`, with a zero magnetometer vector whenever the magnetometer is off or unusable (see 4b/4c).
 - `AtlasStabilization` gained a `FusionAhrs ahrs` member. Public API, freshness checks, calibration and horn geometry are unchanged. `atlas_io.c` needed no call-site changes.
@@ -29,20 +29,20 @@ Branch: `mohan_fusion_xio` (from `main`). Nothing is committed. Fusion is staged
 
 - `ATLAS_STAB_FLAG_*` bits: `LAUNCHED`, `STARTUP`, `ACCEL_IGNORED`, `ACCEL_RECOVERY`, `OVERRANGE_RECOVERY`.
 - `AtlasStabilization` has `flags`, `accel_error_deg` and `accel_trigger` (0.0–1.0, recovery at 1.0). They come from `FusionAhrsGetFlags` and `FusionAhrsGetInternalStates` and are refreshed on every AHRS step.
-- Copied into `AtlasStabilizationSnapshot` in [atlas_io.c](../App/Src/atlas_io.c).
-- Bring-up JSON ([atlas_bringup.c](../App/Src/atlas_bringup.c)): `ahrs_flags`, `accel_err_cdeg`, `accel_trigger_pm`. [tools/bringup/protocol.py](../tools/bringup/protocol.py) range-checks them and accepts frames without them.
+- Copied into `AtlasStabilizationSnapshot` in [atlas_io.c](../App/platform/atlas_io.c).
+- Bring-up JSON ([atlas_bringup.c](../App/bench/atlas_bringup.c)): `ahrs_flags`, `accel_err_cdeg`, `accel_trigger_pm`. [tools/bringup/protocol.py](../tools/bringup/protocol.py) range-checks them and accepts frames without them.
 - The dashboard does not display these yet.
 
 ## 4b. Magnetometer added (heading)
 
-- `AtlasStabilization_SetMagnetometer()` stores the newest MMC5983MA reading (kept separate from `AtlasStabilizationSample` so existing initializers are untouched). `AtlasIo_StabilizationMagnetometer()` carries it from the sensor owner ([atlas_bringup.c](../App/Src/atlas_bringup.c), 10 Hz) to the estimator.
+- `AtlasStabilization_SetMagnetometer()` stores the newest MMC5983MA reading (kept separate from `AtlasStabilizationSample` so existing initializers are untouched). `AtlasIo_StabilizationMagnetometer()` carries it from the sensor owner ([atlas_bringup.c](../App/bench/atlas_bringup.c), 10 Hz) to the estimator.
 - Each IMU step passes Fusion the field only if it is fresh (within 250 ms), finite, and 0.2–0.8 gauss after hard-iron offset and axis mapping. Otherwise Fusion gets a zero vector.
 - Fusion rejection: 20° for the field (looser than the 10° for tilt), same 5 s timeout. If a field sample is present at start, Fusion's startup ramp is kept so heading locks in about 3 s instead of waiting for the rejection timeout.
 - Pre-launch only, like the accelerometer. After launch heading coasts on the gyro.
 - Output: `heading_deg` (clockwise from magnetic north, 0-360) of IMU axis `ATLAS_STAB_HEADING_AXIS` (2 = +Z, the body +X face normal), computed from Fusion's quaternion. No heading is reported when that axis is within about 12° of vertical. Magnetic north only; no declination.
 - New flags: `MAG_IGNORED` (bit 5), `MAG_RECOVERY` (6), `HEADING_VALID` (7). New state: `mag_error_deg`, `mag_trigger`, `mag_locked`. JSON: `mag_err_cdeg`, `mag_trigger_pm`, `heading_cdeg` (protocol.py allows `ahrs_flags` up to 255).
 - Fusion's magnetometer feedback is perpendicular to gravity, so it corrects heading only; the test confirms the up vector does not move.
-- **UNVERIFIED constants** in [atlas_stabilization.h](../App/Inc/atlas_stabilization.h): `ATLAS_STAB_MAG_TO_IMU` (identity) and `ATLAS_STAB_MAG_OFFSET_GAUSS` (zero). The MMC5983MA-to-LSM6DSV16B axis relationship is not documented in the repo. Heading is wrong until these are checked against the schematic and calibrated on the vehicle (hard-iron especially near servos and wiring).
+- **UNVERIFIED constants** in [atlas_stabilization.h](../App/bench/atlas_stabilization.h): `ATLAS_STAB_MAG_TO_IMU` (identity) and `ATLAS_STAB_MAG_OFFSET_GAUSS` (zero). The MMC5983MA-to-LSM6DSV16B axis relationship is not documented in the repo. Heading is wrong until these are checked against the schematic and calibrated on the vehicle (hard-iron especially near servos and wiring).
 - Test `magnetometer`: 5 headings within 1° against an independent NWU construction, gravity unmoved, wrong-magnitude and stale fields rejected, rejection then recovery on a 90° disagreement, heading frozen after launch with a flipped field, vertical axis has no heading. Swapping two axes in the map makes it fail.
 
 ## 4c. Magnetometer build switch

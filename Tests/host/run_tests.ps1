@@ -24,27 +24,27 @@ $sources = @(
     'Tests/host/test_protocols.c',
     'Tests/host/test_hal_stubs.c',
     'Tests/host/test_bno085_sh2_stubs.c',
-    'App/Src/atlas_adxl375.c',
-    'App/Src/atlas_ble.c',
-    'App/Src/atlas_bno085.c',
-    'App/Src/atlas_clock_map.c',
-    'App/Src/atlas_buzzer.c',
-    'App/Src/atlas_gnss.c',
-    'App/Src/atlas_led.c',
-    'App/Src/atlas_lsm6dsv16b.c',
-    'App/Src/atlas_mmc5983ma.c',
-    'App/Src/atlas_ms5611.c',
-    'App/Src/atlas_rfd900x.c',
-    'App/Src/atlas_rtos_policy.c',
-    'App/Src/atlas_spi_device.c',
-    'App/Src/atlas_status.c',
-    'App/Src/atlas_time.c',
-    'App/Src/atlas_uart_transport.c'
+    'App/drivers/sensors/atlas_adxl375.c',
+    'App/drivers/peripherals/atlas_ble.c',
+    'App/drivers/sensors/atlas_bno085.c',
+    'App/common/atlas_clock_map.c',
+    'App/drivers/peripherals/atlas_buzzer.c',
+    'App/drivers/sensors/atlas_gnss.c',
+    'App/drivers/peripherals/atlas_led.c',
+    'App/drivers/sensors/atlas_lsm6dsv16b.c',
+    'App/drivers/sensors/atlas_mmc5983ma.c',
+    'App/drivers/sensors/atlas_ms5611.c',
+    'App/drivers/peripherals/atlas_rfd900x.c',
+    'App/platform/atlas_rtos_policy.c',
+    'App/drivers/transport/atlas_spi_device.c',
+    'App/common/atlas_status.c',
+    'App/common/atlas_time.c',
+    'App/drivers/transport/atlas_uart_transport.c'
 ) | ForEach-Object { Join-Path $repoRoot $_ }
 
 & gcc -std=c11 -Wall -Wextra -Werror `
     -I (Join-Path $repoRoot 'Tests/host/mocks') `
-    -I (Join-Path $repoRoot 'App/Inc') -I (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion') `
+    -I (Join-Path $repoRoot 'App/common') -I (Join-Path $repoRoot 'App/drivers/transport') -I (Join-Path $repoRoot 'App/drivers/sensors') -I (Join-Path $repoRoot 'App/drivers/peripherals') -I (Join-Path $repoRoot 'App/platform') -I (Join-Path $repoRoot 'App/link') -I (Join-Path $repoRoot 'App/flight') -I (Join-Path $repoRoot 'App/bench') -I (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion') `
     -I (Join-Path $repoRoot 'ThirdParty/CEVA/sh2') `
     @sources -o $testOutput
 if ($LASTEXITCODE -ne 0) {
@@ -58,12 +58,12 @@ if ($LASTEXITCODE -ne 0) {
 
 & gcc -std=c11 -Wall -Wextra -Werror `
     -I (Join-Path $repoRoot 'Tests/host/mocks') `
-    -I (Join-Path $repoRoot 'App/Inc') -I (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion') `
+    -I (Join-Path $repoRoot 'App/common') -I (Join-Path $repoRoot 'App/drivers/transport') -I (Join-Path $repoRoot 'App/drivers/sensors') -I (Join-Path $repoRoot 'App/drivers/peripherals') -I (Join-Path $repoRoot 'App/platform') -I (Join-Path $repoRoot 'App/link') -I (Join-Path $repoRoot 'App/flight') -I (Join-Path $repoRoot 'App/bench') -I (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion') `
     -I (Join-Path $repoRoot 'ThirdParty/CEVA/sh2') `
     (Join-Path $repoRoot 'Tests/host/test_bno085_ceva.c') `
     (Join-Path $repoRoot 'Tests/host/test_hal_stubs.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_bno085.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_time.c') `
+    (Join-Path $repoRoot 'App/drivers/sensors/atlas_bno085.c') `
+    (Join-Path $repoRoot 'App/common/atlas_time.c') `
     (Join-Path $repoRoot 'ThirdParty/CEVA/sh2/sh2.c') `
     (Join-Path $repoRoot 'ThirdParty/CEVA/sh2/sh2_SensorValue.c') `
     (Join-Path $repoRoot 'ThirdParty/CEVA/sh2/sh2_util.c') `
@@ -79,17 +79,17 @@ if ($LASTEXITCODE -ne 0) {
 
 & gcc -std=c11 -Wall -Wextra -Werror `
     -I (Join-Path $repoRoot 'Tests/host/mocks') `
-    -I (Join-Path $repoRoot 'App/Inc') `
+    -I (Join-Path $repoRoot 'App/common') -I (Join-Path $repoRoot 'App/drivers/transport') -I (Join-Path $repoRoot 'App/drivers/sensors') -I (Join-Path $repoRoot 'App/drivers/peripherals') -I (Join-Path $repoRoot 'App/platform') -I (Join-Path $repoRoot 'App/link') -I (Join-Path $repoRoot 'App/flight') -I (Join-Path $repoRoot 'App/bench') `
     (Join-Path $repoRoot 'Tests/host/test_sample_path.c') `
     (Join-Path $repoRoot 'Tests/host/test_hal_stubs.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_clock_map.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_lsm6dsv16b.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_mmc5983ma.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_ms5611.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_sample_ring.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_spi_device.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_status.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_time.c') -lm -o $samplePathOutput
+    (Join-Path $repoRoot 'App/common/atlas_clock_map.c') `
+    (Join-Path $repoRoot 'App/drivers/sensors/atlas_lsm6dsv16b.c') `
+    (Join-Path $repoRoot 'App/drivers/sensors/atlas_mmc5983ma.c') `
+    (Join-Path $repoRoot 'App/drivers/sensors/atlas_ms5611.c') `
+    (Join-Path $repoRoot 'App/common/atlas_sample_ring.c') `
+    (Join-Path $repoRoot 'App/drivers/transport/atlas_spi_device.c') `
+    (Join-Path $repoRoot 'App/common/atlas_status.c') `
+    (Join-Path $repoRoot 'App/common/atlas_time.c') -lm -o $samplePathOutput
 if ($LASTEXITCODE -ne 0) {
     throw "Sample-path test compilation failed with exit code $LASTEXITCODE."
 }
@@ -100,9 +100,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 & gcc -std=c11 -Wall -Wextra -Werror `
-    -I (Join-Path $repoRoot 'App/Inc') `
+    -I (Join-Path $repoRoot 'App/common') -I (Join-Path $repoRoot 'App/drivers/transport') -I (Join-Path $repoRoot 'App/drivers/sensors') -I (Join-Path $repoRoot 'App/drivers/peripherals') -I (Join-Path $repoRoot 'App/platform') -I (Join-Path $repoRoot 'App/link') -I (Join-Path $repoRoot 'App/flight') -I (Join-Path $repoRoot 'App/bench') `
     (Join-Path $repoRoot 'Tests/host/test_canard.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_canard.c') -lm -o $canardOutput
+    (Join-Path $repoRoot 'App/flight/atlas_canard.c') -lm -o $canardOutput
 if ($LASTEXITCODE -ne 0) {
     throw "Canard test compilation failed with exit code $LASTEXITCODE."
 }
@@ -113,12 +113,12 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 & gcc -std=c11 -Wall -Wextra -Werror `
-    -I (Join-Path $repoRoot 'App/Inc') `
+    -I (Join-Path $repoRoot 'App/common') -I (Join-Path $repoRoot 'App/drivers/transport') -I (Join-Path $repoRoot 'App/drivers/sensors') -I (Join-Path $repoRoot 'App/drivers/peripherals') -I (Join-Path $repoRoot 'App/platform') -I (Join-Path $repoRoot 'App/link') -I (Join-Path $repoRoot 'App/flight') -I (Join-Path $repoRoot 'App/bench') `
     -I (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion') `
     (Join-Path $repoRoot 'Tests/host/test_canard_fusion.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_canard_fusion.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_canard.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_stabilization.c') `
+    (Join-Path $repoRoot 'App/flight/atlas_canard_fusion.c') `
+    (Join-Path $repoRoot 'App/flight/atlas_canard.c') `
+    (Join-Path $repoRoot 'App/bench/atlas_stabilization.c') `
     (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion/FusionAhrs.c') -lm -o $canardFusionOutput
 if ($LASTEXITCODE -ne 0) {
     throw "Canard Fusion chain test compilation failed with exit code $LASTEXITCODE."
@@ -130,9 +130,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 & gcc -std=c11 -Wall -Wextra -Werror `
-    -I (Join-Path $repoRoot 'App/Inc') `
+    -I (Join-Path $repoRoot 'App/common') -I (Join-Path $repoRoot 'App/drivers/transport') -I (Join-Path $repoRoot 'App/drivers/sensors') -I (Join-Path $repoRoot 'App/drivers/peripherals') -I (Join-Path $repoRoot 'App/platform') -I (Join-Path $repoRoot 'App/link') -I (Join-Path $repoRoot 'App/flight') -I (Join-Path $repoRoot 'App/bench') `
     (Join-Path $repoRoot 'Tests/host/test_flight.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_flight.c') -lm -o $flightOutput
+    (Join-Path $repoRoot 'App/flight/atlas_flight.c') -lm -o $flightOutput
 if ($LASTEXITCODE -ne 0) {
     throw "Flight state machine test compilation failed with exit code $LASTEXITCODE."
 }
@@ -143,10 +143,10 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 & gcc -std=c11 -Wall -Wextra -Werror `
-    -I (Join-Path $repoRoot 'App/Inc') `
+    -I (Join-Path $repoRoot 'App/common') -I (Join-Path $repoRoot 'App/drivers/transport') -I (Join-Path $repoRoot 'App/drivers/sensors') -I (Join-Path $repoRoot 'App/drivers/peripherals') -I (Join-Path $repoRoot 'App/platform') -I (Join-Path $repoRoot 'App/link') -I (Join-Path $repoRoot 'App/flight') -I (Join-Path $repoRoot 'App/bench') `
     -I (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion') `
     (Join-Path $repoRoot 'Tests/host/test_flight_estimator.c') `
-    (Join-Path $repoRoot 'App/Src/atlas_flight_estimator.c') `
+    (Join-Path $repoRoot 'App/flight/atlas_flight_estimator.c') `
     (Join-Path $repoRoot 'ThirdParty/Fusion/Fusion/FusionAhrs.c') -lm -o $flightEstimatorOutput
 if ($LASTEXITCODE -ne 0) {
     throw "Flight estimator test compilation failed with exit code $LASTEXITCODE."

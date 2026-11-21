@@ -12,7 +12,7 @@
 | `AtlasLed_ReadGateMask()` | Samples the three legacy-named channel-control nets. On the affected board these are **not** correctly connected MOSFET gates. |
 | `AtlasLed_Off()` | Unconditionally writes all three nets low, even when initialization did not complete. |
 
-Source: [`atlas_led.h`](../../../App/Inc/atlas_led.h) and [`atlas_led.c`](../../../App/Src/atlas_led.c).
+Source: [`atlas_led.h`](../../../App/drivers/peripherals/atlas_led.h) and [`atlas_led.c`](../../../App/drivers/peripherals/atlas_led.c).
 
 ## Current disposition
 

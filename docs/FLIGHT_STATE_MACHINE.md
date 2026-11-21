@@ -16,8 +16,8 @@ The dashboard names them for the team's list: PAD is shown as **CALIBRATING** un
 
 ## Two separate jobs
 
-- **State transitions** decide the phase. They use only the **ADXL375** (high-g accelerometer, magnitude of all three axes, so its mounting does not matter) and the **MS5611** barometer. Code: [`atlas_flight.c`](../App/Src/atlas_flight.c).
-- **State estimation** tells the controller where the rocket points and how fast it spins. It uses only the **LSM6DSV16B** (gyro and accelerometer) and the **MMC5983MA** magnetometer through the [Fusion](https://github.com/xioTechnologies/Fusion) AHRS in ENU. Code: [`atlas_flight_estimator.c`](../App/Src/atlas_flight_estimator.c).
+- **State transitions** decide the phase. They use only the **ADXL375** (high-g accelerometer, magnitude of all three axes, so its mounting does not matter) and the **MS5611** barometer. Code: [`atlas_flight.c`](../App/flight/atlas_flight.c).
+- **State estimation** tells the controller where the rocket points and how fast it spins. It uses only the **LSM6DSV16B** (gyro and accelerometer) and the **MMC5983MA** magnetometer through the [Fusion](https://github.com/xioTechnologies/Fusion) AHRS in ENU. Code: [`atlas_flight_estimator.c`](../App/flight/atlas_flight_estimator.c).
 
 The phase decides which sensors the estimator may use, and whether the canards may act. Neither job uses the other's sensors.
 
@@ -39,7 +39,7 @@ The phase decides which sensors the estimator may use, and whether the canards m
 
 - **Timing.** Every LSM6DSV16B FIFO sample is fused with its own measured interval from the sensor's microsecond timestamp. Fusion is told the true 480 Hz rate, so its rejection timeouts are in real seconds. Host test: 90 °/s for 1 s integrates to 90.17° at 480 Hz and with uneven sample spacing.
 - **Pad calibration.** The gyro bias is averaged while the rocket is still (|a| within 0.05 g of 1 g, low rate), with a 10 s time constant. `Ready` needs at least 2 s of still data and the end of Fusion's 3 s startup. If the estimator was not Ready at launch, the canards stay neutral for the whole flight.
-- **Magnetometer: off by default.** The flight estimator uses the same setting as the stabilization estimator: CMake option `ATLAS_STAB_USE_MAGNETOMETER` (default OFF) with `ATLAS_STAB_MAG_TO_IMU` / `ATLAS_STAB_MAG_OFFSET_GAUSS` in [`atlas_stabilization.h`](../App/Inc/atlas_stabilization.h). Those are **unverified placeholders** (identity, zero); the PCB places the MMC5983MA at 0° and the LSM6DSV16B at 180°, so identity is probably not the real map. Off, roll is gyro-only after launch: an unlearned 2 °/s bias drifts the held roll angle 40° in 20 s; roll-rate damping is unaffected. On (and with a correct map) it stays within about 4°.
+- **Magnetometer: off by default.** The flight estimator uses the same setting as the stabilization estimator: CMake option `ATLAS_STAB_USE_MAGNETOMETER` (default OFF) with `ATLAS_STAB_MAG_TO_IMU` / `ATLAS_STAB_MAG_OFFSET_GAUSS` in [`atlas_stabilization.h`](../App/bench/atlas_stabilization.h). Those are **unverified placeholders** (identity, zero); the PCB places the MMC5983MA at 0° and the LSM6DSV16B at 180°, so identity is probably not the real map. Off, roll is gyro-only after launch: an unlearned 2 °/s bias drifts the held roll angle 40° in 20 s; roll-rate damping is unaffected. On (and with a correct map) it stays within about 4°.
 - **Nose axis.** While the rocket stands still on the pad, the mean "up" seen by the LSM6 is the rocket's long axis. At launch the canard controller's roll axis is set from it (`AtlasCanard_MountFromAxes`), so the board can be mounted in any orientation. If no pad still time was recorded, the canards stay neutral.
 - **Speed** for the canard dynamic-pressure estimate is a single integration of the **ADXL375** (high-g, ±200 g, so boost never saturates it) along the nose. No ADXL375-to-IMU axis map is needed: on the pad its own mean reading gives the nose direction in its axes and its axial offset (|mean| − 1 g). In flight, gravity along the nose is cos(tilt) from the Fusion attitude. It is used only by the canard controller and is allowed to drift. On the pad it leaks to zero, so it only carries the first instants of boost. Host test: ADXL axes deliberately different from the IMU's, 0.1–0.2 g offsets on every axis, 25 g boost for 1 s: 233.7 m/s against a true 235.4 m/s.
 
@@ -55,7 +55,7 @@ The phase decides which sensors the estimator may use, and whether the canards m
 | Canard PWM | 333 Hz frame | One multi-channel command per 10 ms; I/O task executes one command per 5 ms | Update latency at most about 10 ms | OK |
 
 Findings fixed in this change:
-- The bench estimator ([`atlas_stabilization.c`](../App/Src/atlas_stabilization.c)) tells Fusion 240 Hz and uses millisecond timestamps. That is right for the bench image (240 Hz data-ready mode), but at the flight image's 480 Hz FIFO its Fusion timeouts would run at half time. The flight estimator therefore uses the 480 Hz rate and microsecond timestamps.
+- The bench estimator ([`atlas_stabilization.c`](../App/bench/atlas_stabilization.c)) tells Fusion 240 Hz and uses millisecond timestamps. That is right for the bench image (240 Hz data-ready mode), but at the flight image's 480 Hz FIFO its Fusion timeouts would run at half time. The flight estimator therefore uses the 480 Hz rate and microsecond timestamps.
 - The bench estimator latches launch from the LSM6 at 3 g and **resets itself** on 2–3 g samples before that latch. During a real boost ramp this could leave it without an attitude. The flight estimator never resets in flight; the FSM alone decides the phase.
 
 Open timing issue:
@@ -63,7 +63,7 @@ Open timing issue:
 
 ## Canard outputs
 
-`FLIGHT_OUTPUTS_QUALIFIED` is 1 for the test flight, so the image drives the canards on PCB PWM 7, 8, 1 and 2 with the limits in [`atlas_flight_app.c`](../App/Src/atlas_flight_app.c): 1400/1500/1600 µs (±10° around the KST neutral). The controller itself stays within ±5° (1450–1550 µs).
+`FLIGHT_OUTPUTS_QUALIFIED` is 1 for the test flight, so the image drives the canards on PCB PWM 7, 8, 1 and 2 with the limits in [`atlas_flight_app.c`](../App/flight/atlas_flight_app.c): 1400/1500/1600 µs (±10° around the KST neutral). The controller itself stays within ±5° (1450–1550 µs).
 
 - **One roll canard.** Only `FLIGHT_ROLL_CANARD` (index into the channel list; 0 = PWM 7) follows the roll controller. The other three are always held at their `flight_pwm[]` neutral (0°). The controller assumes four canards share the roll moment, so its canard area is set to a quarter of the real one: it then commands the deflection one canard needs, still capped at ±5°. A single deflected canard also pushes the rocket sideways (pitch/yaw); aero should accept this.
 
@@ -140,12 +140,14 @@ There is no prior flight data, so this image goes straight onto the rocket. Do t
 
 **Roll canard direction:** `flight_direction` is `-1` for all four canards, from Spencer's bench (KST X10 turns counterclockwise from outside the shaft for a higher pulse), assuming each canard sits directly on an outward-pointing shaft. Confirm with the look test in [Ground test](GROUND_TEST.md#2b-roll-canard-look-test-choose-the-flight-program); the dashboard's **Flight program** row shows which image is flashed.
 
+
+
 **If the canard direction was not checked:** flash the held-straight image instead: `cmake --preset Release -B build/ReleaseNeutral -DATLAS_FLIGHT_ROLL_CONTROL=OFF` then `cmake --build build/ReleaseNeutral`, and program `build/ReleaseNeutral/Atlas.hex`. All four canards stay held straight for the whole flight; phases, estimation, SD log, telemetry and the landed buzzer are unchanged. A reversed roll canard would add spin instead of removing it, so never fly active control unchecked.
 
 **Canard direction and trim (with the ServoBench roll test, before flashing the flight image)**
 
 2. Mount the board in the rocket as it will fly. Flash ServoBench with `-DATLAS_CANARD_ROLL_TEST=ON` ([Canard control](CANARD_CONTROL.md#roll-damp-and-hold-test-servobench)), calibrate with the rocket standing nose-up, and spin it by hand about its long axis. Set Reverse on any channel whose canard moves with the spin.
-3. Set `FLIGHT_ROLL_CANARD` to the roll canard and copy its Reverse bit into `flight_direction[]` in [`atlas_flight_app.c`](../App/Src/atlas_flight_app.c): Reverse set → `-1.0f`. The flight image does not read the SD settings.
+3. Set `FLIGHT_ROLL_CANARD` to the roll canard and copy its Reverse bit into `flight_direction[]` in [`atlas_flight_app.c`](../App/flight/atlas_flight_app.c): Reverse set → `-1.0f`. The flight image does not read the SD settings.
 4. Check that 1500 µs puts each canard straight. If not, change that channel's neutral in `flight_pwm[]` (10 µs per degree) and keep minimum/maximum about 100 µs either side. Rebuild Release.
 
 **On the pad**

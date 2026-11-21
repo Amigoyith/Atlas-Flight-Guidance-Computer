@@ -4,7 +4,8 @@
  * result backpressure and removal before queued writes. Real FatFs/BSP/disk
  * integration is separately tested using a RAM FAT volume in Tests/review. */
 #include "service_model.h"
-#include "../../App/Src/atlas_storage.c"
+#include "atlas_rtos.h" /* mock from Tests/services/mocks, included first */
+#include "../../App/platform/atlas_storage.c"
 #include <assert.h>
 #include <stdio.h>
 uint8_t retSD;

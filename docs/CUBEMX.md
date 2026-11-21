@@ -7,7 +7,7 @@
 | Location | Owner | Rule |
 |---|---|---|
 | [`Core/`](../Core/), [`USB_DEVICE/`](../USB_DEVICE/), [`FATFS/`](../FATFS/), [`Drivers/`](../Drivers/), [`Middlewares/`](../Middlewares/), [`cmake/stm32cubemx/`](../cmake/stm32cubemx/CMakeLists.txt) | CubeMX | Edit only inside `USER CODE BEGIN/END` blocks. Everything else is overwritten. |
-| [`App/Inc`](../App/Inc/), [`App/Src`](../App/Src/) | Atlas | All Atlas logic. Generated files reach it through one-line calls in their USER CODE blocks. |
+| [`App/common`](../App/common/), [`App/drivers`](../App/drivers/), [`App/platform`](../App/platform/), [`App/link`](../App/link/), [`App/flight`](../App/flight/), [`App/bench`](../App/bench/) | Atlas | All Atlas logic, one folder per layer (each `.c` next to its `.h`). Generated files reach it through one-line calls in their USER CODE blocks. |
 | [`App/CubeOverrides/`](../App/CubeOverrides/) | Atlas | Replacements of generated files that have no USER CODE hooks (see below). |
 | [`ThirdParty/`](../ThirdParty/) | Atlas | FreeRTOS and CEVA; CubeMX does not manage them. Do not enable CubeMX's FREERTOS middleware. |
 | [`CMakeLists.txt`](../CMakeLists.txt), [`cmake/atlas_cube_overrides.cmake`](../cmake/atlas_cube_overrides.cmake), [`EWARM/`](../EWARM/) | Atlas | CubeMX creates the top-level `CMakeLists.txt` once and never rewrites it. The IAR project is maintained by hand because the CubeMX toolchain is CMake. |
@@ -34,7 +34,7 @@ The linker script and `Core/Src/sysmem.c` are generated once and kept by CubeMX;
 
 ## Overriding a generated file
 
-Use an override only when a generated file has no USER CODE block where the change can go. Prefer a USER CODE hook plus an `App/` module, as [`usbd_cdc_if.c`](../USB_DEVICE/App/usbd_cdc_if.c) does with [`atlas_usb_cdc.c`](../App/Src/atlas_usb_cdc.c).
+Use an override only when a generated file has no USER CODE block where the change can go. Prefer a USER CODE hook plus an `App/` module, as [`usbd_cdc_if.c`](../USB_DEVICE/App/usbd_cdc_if.c) does with [`atlas_usb_cdc.c`](../App/drivers/peripherals/atlas_usb_cdc.c).
 
 An override mirrors the repository path of the file it replaces: `App/CubeOverrides/FATFS/Target/sd_diskio.c` replaces `FATFS/Target/sd_diskio.c`. [`cmake/atlas_cube_overrides.cmake`](../cmake/atlas_cube_overrides.cmake) swaps the source in every CubeMX build target and puts override header folders first on the include path. The IAR project lists the override paths explicitly.
 
@@ -44,7 +44,7 @@ Current overrides:
 
 | Override | Reason |
 |---|---|
-| [`FATFS/Target/sd_diskio.c`](../App/CubeOverrides/FATFS/Target/sd_diskio.c) | Polling, explicit-mount FatFs disk driver over [`atlas_sd.c`](../App/Src/atlas_sd.c) |
+| [`FATFS/Target/sd_diskio.c`](../App/CubeOverrides/FATFS/Target/sd_diskio.c) | Polling, explicit-mount FatFs disk driver over [`atlas_sd.c`](../App/drivers/peripherals/atlas_sd.c) |
 | [`USB_DEVICE/Target/usbd_conf.c`](../App/CubeOverrides/USB_DEVICE/Target/usbd_conf.c) | USB init failure returns `USBD_FAIL` instead of calling `Error_Handler()`; the static allocator rejects oversized requests |
 | [`Middlewares/ST/STM32_USB_Device_Library/`](../App/CubeOverrides/Middlewares/ST/STM32_USB_Device_Library/) | Local USB core/CDC fixes listed in [Provenance](reference/PROVENANCE.md#local-integration-changes-2026-09-02-through-2026-09-04) |
 

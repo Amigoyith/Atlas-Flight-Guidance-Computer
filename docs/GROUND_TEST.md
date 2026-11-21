@@ -38,7 +38,7 @@ Firmware: ServoBench built with `-DATLAS_CANARD_ROLL_TEST=ON`, flashed from the 
 | 2.5 Trim | Untick stabilization; **Servo workbench** → each channel → 0° | Each canard straight at 0°, or note the angle where it is |
 | 2.6 Roll canard | Agree with aero which canard does roll (PWM 7, 8, 1 or 2) | Written on the sheet |
 
-Then set in [`atlas_flight_app.c`](../App/Src/atlas_flight_app.c): `FLIGHT_ROLL_CANARD` (0 = PWM 7, 1 = PWM 8, 2 = PWM 1, 3 = PWM 2), that channel's `flight_direction[]` (Reverse ticked → `-1.0f`), and any `flight_pwm[]` neutral trim (10 µs per degree). Rebuild Release (step 1.3).
+Then set in [`atlas_flight_app.c`](../App/flight/atlas_flight_app.c): `FLIGHT_ROLL_CANARD` (0 = PWM 7, 1 = PWM 8, 2 = PWM 1, 3 = PWM 2), that channel's `flight_direction[]` (Reverse ticked → `-1.0f`), and any `flight_pwm[]` neutral trim (10 µs per degree). Rebuild Release (step 1.3).
 
 ## 2b. Roll canard look test (choose the flight program)
 

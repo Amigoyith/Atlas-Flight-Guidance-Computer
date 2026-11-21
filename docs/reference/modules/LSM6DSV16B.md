@@ -12,7 +12,7 @@
 | `AtlasLsm6dsv16b_ReadSample()` | Burst-reads temperature, gyro, and the device-specific acceleration register order, then applies nominal scaling. |
 | `AtlasLsm6dsv16b_OnInterrupt()` / `ConsumeInterrupt()` | Records/coalesces INT1 edges without touching SPI in interrupt context. |
 
-Source: [`atlas_lsm6dsv16b.h`](../../../App/Inc/atlas_lsm6dsv16b.h) and [`atlas_lsm6dsv16b.c`](../../../App/Src/atlas_lsm6dsv16b.c).
+Source: [`atlas_lsm6dsv16b.h`](../../../App/drivers/sensors/atlas_lsm6dsv16b.h) and [`atlas_lsm6dsv16b.c`](../../../App/drivers/sensors/atlas_lsm6dsv16b.c).
 
 ## Validation state
 
@@ -45,7 +45,7 @@ The EXTI callback only increments the coalesced INT1 counter. `AtlasIO` reacts t
 6. Write/read back accelerometer and gyroscope ODRs in `CTRL1`/`CTRL2`.
 7. Route both data-ready sources to INT1 when requested and verify `INT1_CTRL`.
 
-The flight image (`AtlasLsm6dsv16b_FlightConfig()`) enables the tagged FIFO at 480 Hz, ±16 g and ±4000 dps, with sensor timestamps. [`atlas_imu_stream.c`](../../../App/Src/atlas_imu_stream.c) drains it over SPI3 DMA, falling back to polled SPI, and maps sensor time to MCU microseconds. Bringup keeps the data-ready configuration. Embedded sensor fusion, finite-state machines and the separate audio path are not used.
+The flight image (`AtlasLsm6dsv16b_FlightConfig()`) enables the tagged FIFO at 480 Hz, ±16 g and ±4000 dps, with sensor timestamps. [`atlas_imu_stream.c`](../../../App/platform/atlas_imu_stream.c) drains it over SPI3 DMA, falling back to polled SPI, and maps sensor time to MCU microseconds. Bringup keeps the data-ready configuration. Embedded sensor fusion, finite-state machines and the separate audio path are not used.
 
 ## Data contract
 

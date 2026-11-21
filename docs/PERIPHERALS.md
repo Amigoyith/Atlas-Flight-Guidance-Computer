@@ -8,13 +8,13 @@ This is the implementation guide for the board services around the sensor driver
 
 | Area | Application API | Authoritative implementation |
 |---|---|---|
-| SD / UTC | `AtlasStorage_Submit()`, `Receive()`, `GetHealth()` | [header](../App/Inc/atlas_storage.h), [owner](../App/Src/atlas_storage.c) |
-| USB CDC | `AtlasUsb_Read()`, `Write()`, `GetHealth()` | [header](../App/Inc/atlas_usb.h), [owner](../App/Src/atlas_usb.c) |
-| ADC / inputs / outputs | `AtlasIo_GetSnapshot()`, `Submit()`, `Receive()` | [header](../App/Inc/atlas_io.h), [owner/adapter](../App/Src/atlas_io.c), [analog conversion](../App/Src/atlas_analog.c) |
-| Pyro policy | Owner-internal `AtlasPyroPolicy_*` | [policy contract](../App/Inc/atlas_pyro_policy.h), [pure state machine](../App/Src/atlas_pyro_policy.c) |
-| Expansion buses | `AtlasExpansion_Submit()`, `Receive()`, `ReadUart()`, `GetHealth()` | [header](../App/Inc/atlas_expansion.h), [owner operations](../App/Src/atlas_expansion.c) |
-| Radio / BLE commissioning | `AtlasRtos_SubmitCommand()`, `ReadMaintenanceReply()` | [RTOS header](../App/Inc/atlas_rtos.h), [RFD900x](reference/modules/RFD900X.md), [BLE](reference/modules/BLE.md) |
-| Emergency inhibition | `AtlasRtos_InhibitOutputs()` | [RTOS gate](../App/Src/atlas_rtos.c) → [immediate output shutdown](../App/Src/atlas_io.c) |
+| SD / UTC | `AtlasStorage_Submit()`, `Receive()`, `GetHealth()` | [header](../App/platform/atlas_storage.h), [owner](../App/platform/atlas_storage.c) |
+| USB CDC | `AtlasUsb_Read()`, `Write()`, `GetHealth()` | [header](../App/platform/atlas_usb.h), [owner](../App/platform/atlas_usb.c) |
+| ADC / inputs / outputs | `AtlasIo_GetSnapshot()`, `Submit()`, `Receive()` | [header](../App/platform/atlas_io.h), [owner/adapter](../App/platform/atlas_io.c), [analog conversion](../App/drivers/peripherals/atlas_analog.c) |
+| Pyro policy | Owner-internal `AtlasPyroPolicy_*` | [policy contract](../App/platform/atlas_pyro_policy.h), [pure state machine](../App/platform/atlas_pyro_policy.c) |
+| Expansion buses | `AtlasExpansion_Submit()`, `Receive()`, `ReadUart()`, `GetHealth()` | [header](../App/drivers/peripherals/atlas_expansion.h), [owner operations](../App/drivers/peripherals/atlas_expansion.c) |
+| Radio / BLE commissioning | `AtlasRtos_SubmitCommand()`, `ReadMaintenanceReply()` | [RTOS header](../App/platform/atlas_rtos.h), [RFD900x](reference/modules/RFD900X.md), [BLE](reference/modules/BLE.md) |
+| Emergency inhibition | `AtlasRtos_InhibitOutputs()` | [RTOS gate](../App/platform/atlas_rtos.c) → [immediate output shutdown](../App/platform/atlas_io.c) |
 
 Public declarations and implementations carry `@brief`, `@param`, `@return` and relevant context/safety notes. Do not bypass an owner by calling HAL, a direct device driver, FatFs or the private pyro policy from application code.
 

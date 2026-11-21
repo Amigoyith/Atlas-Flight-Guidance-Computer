@@ -1,7 +1,7 @@
 """Convert an SD flight log (FLTnnnn.BIN) to CSV.
 
 The flight image appends one 512-byte snapshot every 100 ms, in the radio telemetry
-format (App/Src/atlas_flight_app.c, flight_log_step). Each record is checked with its
+format (App/flight/atlas_flight_app.c, flight_log_step). Each record is checked with its
 CRC and decoded by remote_telemetry.decode_snapshot; damaged records are skipped.
 
 Usage: python tools/bringup/flight_log.py FLT0001.BIN [out.csv]

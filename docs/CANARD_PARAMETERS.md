@@ -1,6 +1,6 @@
 # Canard controller parameters (2026–27 baseline)
 
-Inputs for [`AtlasCanardConfig`](../App/Inc/atlas_canard.h), based on **Apollyon I (2025–26)** as the structural baseline for the 2026–27 rocket. Apollyon I had no canards, so every canard value below is an **engineering guess** for the structures, propulsion and aero teams to confirm or replace. See [Canard control](CANARD_CONTROL.md) for what each field does.
+Inputs for [`AtlasCanardConfig`](../App/flight/atlas_canard.h), based on **Apollyon I (2025–26)** as the structural baseline for the 2026–27 rocket. Apollyon I had no canards, so every canard value below is an **engineering guess** for the structures, propulsion and aero teams to confirm or replace. See [Canard control](CANARD_CONTROL.md) for what each field does.
 
 Confidence: **Known** = taken from team documents; **Estimate** = derived from known values; **Guess** = placeholder chosen to be plausible.
 

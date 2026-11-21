@@ -160,19 +160,19 @@ All three passes are separate sequential author reviews, **not reviews by other 
 
 ## R01: GNSS startup restarts an already-running timer
 
-[AtlasTime_StartCounter](../App/Src/atlas_time.c) accepts only READY/stopped or BUSY/running states. BNO085 and GNSS both use it; a second client no longer calls HAL start again or resets the shared counter. A stopped BUSY handle still fails closed.
+[AtlasTime_StartCounter](../App/common/atlas_time.c) accepts only READY/stopped or BUSY/running states. BNO085 and GNSS both use it; a second client no longer calls HAL start again or resets the shared counter. A stopped BUSY handle still fails closed.
 
 The real GNSS/UART probe models BNO's already-running timer, proves one HAL start, preserves the counter and proceeds to MON-VER/configuration. This is not a complete BNO/board startup simulation; actual BNO time, GNSS readback and PPS remain bench gates.
 
 ## R02: RTOS waits do not guarantee minimum device delays
 
-[The helper](../App/Src/atlas_time.c) uses upward rounding plus one tick-phase allowance, overflow-safe chunks and explicit context rules. Pre-scheduler HAL waits are chunked; nonzero ISR/suspended-scheduler use asserts. The [timing tests](../Tests/review/test_timing.c) cover zero, maximum integer duration, earliest legal wake, pre-scheduler and context failures at modeled 100, 1000 and 2000 Hz.
+[The helper](../App/common/atlas_time.c) uses upward rounding plus one tick-phase allowance, overflow-safe chunks and explicit context rules. Pre-scheduler HAL waits are chunked; nonzero ISR/suspended-scheduler use asserts. The [timing tests](../Tests/review/test_timing.c) cover zero, maximum integer duration, earliest legal wake, pre-scheduler and context failures at modeled 100, 1000 and 2000 Hz.
 
 At 1 kHz, the tested requested 3 ms wait has a modeled minimum of 3001 us, replacing the former 2001 us failure. This fixes the logical minimum-wait contract used by MS5611, MMC5983MA and BLE. Physical command timing and full-system 1 kHz scheduling still require measurement.
 
 ## R03: SD lazy initialization uses an unconfigured handle
 
-[The BSP](../FATFS/Target/bsp_driver_sd.c) now prepares the complete SDMMC1 handle, initializes at one bit and negotiates four bits. Absent/failed media is optional, not a startup crash. [The storage owner](../App/Src/atlas_storage.c) owns mount/unmount/read/append and the [disk port](../FATFS/Target/sd_diskio.c) permits initialization only after explicit mount authorization.
+[The BSP](../FATFS/Target/bsp_driver_sd.c) now prepares the complete SDMMC1 handle, initializes at one bit and negotiates four bits. Absent/failed media is optional, not a startup crash. [The storage owner](../App/platform/atlas_storage.c) owns mount/unmount/read/append and the [disk port](../FATFS/Target/sd_diskio.c) permits initialization only after explicit mount authorization.
 
 ## R04: SD read completion can be erased
 
@@ -190,7 +190,7 @@ Transfer waits are 250 ms/sector and readiness waits 1000 ms with yielding; HAL 
 
 DTCM remains appropriate for CPU-owned data/stacks. SD uses CPU polling and USB PIO. ADC1 and TIM6's GPIO sequencer use two 32-byte private blocks in AXI SRAM `.atlas_dma`, explicitly placed by [GNU](../STM32H743XX_FLASH.ld) and [IAR](../EWARM/stm32h743xx_flash.icf). Complete 64-bit ECC words are initialized before subword DMA access.
 
-[AtlasIo_Start](../App/Src/atlas_io.c) checks exact handles, buffer bounds, reviewed clocks, factory calibration and D-cache-off startup. Completion/abort must establish quiescence before reuse; failed buffers are quarantined. DMA1-to-GPIO D3 connectivity and memory/ECC assumptions were checked against the bundled HAL and [ST AN4891](https://www.st.com/resource/en/application_note/dm00306681.pdf)/[AN5342](https://www.st.com/resource/en/application_note/dm00623136-error-correction-code-ecc-management-for-internal-memories-protection-on-stm32h7-series-stmicroelectronics.pdf). Actual DMA routing, cache policy, ECC behavior and pulse width remain inert bench requirements.
+[AtlasIo_Start](../App/platform/atlas_io.c) checks exact handles, buffer bounds, reviewed clocks, factory calibration and D-cache-off startup. Completion/abort must establish quiescence before reuse; failed buffers are quarantined. DMA1-to-GPIO D3 connectivity and memory/ECC assumptions were checked against the bundled HAL and [ST AN4891](https://www.st.com/resource/en/application_note/dm00306681.pdf)/[AN5342](https://www.st.com/resource/en/application_note/dm00623136-error-correction-code-ecc-management-for-internal-memories-protection-on-stm32h7-series-stmicroelectronics.pdf). Actual DMA routing, cache policy, ECC behavior and pulse width remain inert bench requirements.
 
 Pass 2 additionally found that IAR left CSTACK placement implicit despite the fixed MPU guard. It now explicitly places the 16 KiB main stack at 0x2001C000 and excludes guard/stack from ordinary data. GNU asserts the same stack base and rejects data reaching 0x2001BF00. A link-only negative control exceeds the guard boundary while still fitting ordinary DTCM capacity; it correctly fails the new guard assertion.
 
@@ -198,7 +198,7 @@ The generated C-library allocator also ignored the zero-heap reservation and cou
 
 ## R07: USB is not a complete or started CDC service
 
-[AtlasUsb](../App/Src/atlas_usb.c) provides VBUS debounce/recheck, prompt disconnect and task-owned teardown, a 1024-byte RX ring and four copied TX packets. Sessions invalidate stale data; a 2000 ms TX timeout tears down without replay. The CDC adapter validates line coding/control requests, retains TX memory until final data/ZLP completion and safely rejects pre-enumeration access.
+[AtlasUsb](../App/platform/atlas_usb.c) provides VBUS debounce/recheck, prompt disconnect and task-owned teardown, a 1024-byte RX ring and four copied TX packets. Sessions invalidate stale data; a 2000 ms TX timeout tears down without replay. The CDC adapter validates line coding/control requests, retains TX memory until final data/ZLP completion and safely rejects pre-enumeration access.
 
 Review also corrected malformed direction/interface/size handling, short control OUT payloads, failure-to-stall/incorrect status ACKs, stack-lifetime EP0 data, two-byte endpoint status, rejected TX launch and missing EP2 TX FIFO. The explicit local middleware changes are recorded in [Provenance](reference/PROVENANCE.md#local-integration-changes-2026-09-02-through-2026-09-04).
 
@@ -206,7 +206,7 @@ Review also corrected malformed direction/interface/size handling, short control
 
 ## R08: GNSS parser has no truncated-frame age limit
 
-[The parser](../App/Src/atlas_gnss.c) rejects payload lengths above its 512-byte bound immediately, enforces 250 ms interbyte and 2000 ms whole-frame limits, and flushes/reset-resynchronizes after transport overflow/restart. Age is observed at service time; UART bytes do not carry individual wire timestamps.
+[The parser](../App/drivers/sensors/atlas_gnss.c) rejects payload lengths above its 512-byte bound immediately, enforces 250 ms interbyte and 2000 ms whole-frame limits, and flushes/reset-resynchronizes after transport overflow/restart. Age is observed at service time; UART bytes do not carry individual wire timestamps.
 
 Tests include clean/fragmented NAV-PVT, embedded sync bytes, invalid checksum, truncated in-range/oversized frames, elapsed-frame limit, clock wrap and transport loss. A valid packet after the formerly blocking header is parsed; discarded-length state is zero.
 
