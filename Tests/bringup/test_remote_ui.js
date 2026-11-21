@@ -50,8 +50,10 @@ assert.equal(detailsMap.get('remote-gnss').find(([k])=>k==='Latitude')[1],'34.00
 assert.equal(detailsMap.get('remote-gnss').find(([k])=>k==='PPS count / period'),undefined);
 run(v=>{flight(v);Object.assign(v.remote.data.flight,{phase:4,reason:5,launch_ms:10000,apogee_ms:40500,max_altitude_cm:123400});});
 assert.equal($('remote-ready').textContent,'LANDED');
+assert.match(detailsMap.get('remote-flight').find(([k])=>k==='Flight program')[1],/^HOLD STRAIGHT/);
 assert.equal(detailsMap.get('remote-flight').find(([k])=>k==='SD log')[1],'FLT0003.BIN · 1200 records · 1 failed · 2 dropped');
 assert.equal(detailsMap.get('remote-flight').find(([k])=>k==='Apogee')[1],'1234.0 m at T+30.5 s');
+run(v=>{flight(v);v.remote.data.flight.roll_control=1;});assert.match(detailsMap.get('remote-flight').find(([k])=>k==='Flight program')[1],/^ROLL CONTROL ON/);
 run(v=>{flight(v);v.remote.data.flight.cal_ready=0;});assert.match(detailsMap.get('remote-flight').find(([k])=>k==='Phase')[1],/^CALIBRATING \(PAD\)/);
 run(v=>{flight(v);v.remote.data.sd.card=0;});assert.equal(detailsMap.get('remote-flight').find(([k])=>k==='SD log')[1],'NO CARD · not logging');
 run(v=>{flight(v);v.remote.data.gnss.fix=0;});assert.match(detailsMap.get('remote-flight').find(([k])=>k==='GPS')[1],/^no 3D fix/);

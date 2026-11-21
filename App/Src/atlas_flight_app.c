@@ -62,10 +62,12 @@ static const uint8_t flight_channel[FLIGHT_CANARDS] = {6U, 7U, 0U, 1U};
 /** Canard azimuths (body +X toward +Y). Roll-only coupled control gives every canard the same
  * deflection, so these only matter if pitch/yaw control is enabled later. */
 static const float flight_azimuth_deg[FLIGHT_CANARDS] = {0.0f, 90.0f, 180.0f, 270.0f};
-/** CHECK BEFORE LAUNCH: per-canard direction (+1/-1) so a canard pushes against a spin. Use the
- * ServoBench roll test: a channel with its Reverse bit set needs -1 here. Only the
- * FLIGHT_ROLL_CANARD entry moves a canard in flight. */
-static const float flight_direction[FLIGHT_CANARDS] = {1.0f, 1.0f, 1.0f, 1.0f};
+/** Per-canard direction (+1/-1) so a canard pushes against a spin; +1 means a higher pulse turns
+ * the canard clockwise viewed from outside its shaft. -1 for all four: KST X10 servos turn
+ * counterclockwise from outside the shaft for a higher pulse (Spencer's bench, Reverse mask 15),
+ * assuming each canard sits directly on an outward-pointing servo shaft. NOT confirmed on the
+ * rocket: check with the look test in docs/GROUND_TEST.md. Only FLIGHT_ROLL_CANARD moves in flight. */
+static const float flight_direction[FLIGHT_CANARDS] = {-1.0f, -1.0f, -1.0f, -1.0f};
 /** CHECK ON PAD: minimum/neutral/maximum pulse of each canard linkage (KST: 10 us/deg,
  * 1500 us = 0 deg). The canard controller itself stays within +-5 deg (1450-1550 us). */
 static const AtlasPwmCalibration flight_pwm[FLIGHT_CANARDS] = {
@@ -372,7 +374,8 @@ static void flight_snapshot(const AtlasRtosSnapshot *s, uint32_t now_ms, uint32_
         ((uint32_t)estimator.mode << 2U) | ((uint32_t)estimator_ready_at_launch << 3U) |
         ((uint32_t)canard_out.state << 8U) | ((uint32_t)canard_out.signal_off << 16U) |
         ((uint32_t)canard_out.roll_holding << 17U) | ((uint32_t)canard_out.saturated << 18U) |
-        ((uint32_t)FLIGHT_OUTPUTS_QUALIFIED << 19U) | ((uint32_t)AtlasRtos_OutputsPermitted() << 20U);
+        ((uint32_t)FLIGHT_OUTPUTS_QUALIFIED << 19U) | ((uint32_t)AtlasRtos_OutputsPermitted() << 20U) |
+        ((uint32_t)(ATLAS_FLIGHT_ROLL_CONTROL != 0) << 21U);
     w[TM_BNO_ACCEL] = flight_tm(estimator.axial_velocity_m_s, 100.0f);
     w[TM_BNO_ACCEL + 1] = flight_tm(estimator.adxl_axial_g, 1000.0f);
     w[TM_BNO_ACCEL + 2] = flight_tm(estimator.cos_tilt, 1000.0f);

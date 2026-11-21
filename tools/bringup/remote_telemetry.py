@@ -16,7 +16,7 @@ STATS = ('rx_packets rx_bytes crc_errors header_errors duplicates old_packets '
 
 
 FLIGHT_PROFILE = 2
-FLIGHT_FLAGS = 0x1fff0f          # TM_BNO_ACCURACY bits used by the flight image.
+FLIGHT_FLAGS = 0x3fff0f          # TM_BNO_ACCURACY bits used by the flight image.
 FLIGHT_CAL_BITS = 0x1f           # TM_BNO_IO calibration bits; progress % in bits 8-15.
 
 
@@ -59,6 +59,7 @@ def decode_flight(w) -> dict:
             started=flags & 1, ready=(flags >> 1) & 1, mode=(flags >> 2) & 1, ready_at_launch=(flags >> 3) & 1,
             canard_state=(flags >> 8) & 255, signal_off=(flags >> 16) & 1, roll_holding=(flags >> 17) & 1,
             saturated=(flags >> 18) & 1, outputs_qualified=(flags >> 19) & 1, outputs_permitted=(flags >> 20) & 1,
+            roll_control=(flags >> 21) & 1,
             speed_cm_s=_signed(w[57]), adxl_axial_mg=_signed(w[58]), cos_tilt_milli=_signed(w[59]),
             body_rate_mdps=vector(60), deflection_mdeg=_signed(w[63]), authority_milli=_signed(w[64]),
             dynamic_pressure_pa=_signed(w[65]), q_ppm=vector(66, 4),

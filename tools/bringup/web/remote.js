@@ -52,6 +52,7 @@
       ['GPS',m.fix?`${number(m.d.gnss.lat_e7/1e7,7)}, ${number(m.d.gnss.lon_e7/1e7,7)} · ${m.d.gnss.sv} satellites · ±${number(m.d.gnss.hacc_mm/1000,1)} m`:m.gnss?`no 3D fix · ${m.d.gnss.sv} satellites`:'no receiver data'],
       ['Outputs',`${f.outputs_permitted?'permitted':'BLOCKED ('+fault(f.output_block)+')'} · ${f.signal_off?'servo signal OFF':'servos held'} · enabled mask 0x${f.pwm_mask.toString(16).toUpperCase()}`],
       ['Servo pulses PWM 7 / 8 / 1 / 2',[6,7,0,1].map(i=>f.pulse_us[i]+' µs').join(' / ')+` · roll canard PWM ${[7,8,1,2][f.roll_canard]}`],
+      ['Flight program',f.roll_control?'ROLL CONTROL ON · roll canard moves in coast (build\\Release)':'HOLD STRAIGHT · all canards fixed at 0° (build\\ReleaseNeutral)'],
       ['Canards',`${canardNames[f.canard_state]??f.canard_state} · ${scaled(f.deflection_mdeg,1000,2,'°')} · authority ${scaled(f.authority_milli,10,0,'%')} · q ${scaled(f.dynamic_pressure_pa,1,0,'Pa')}${f.roll_holding?' · holding roll':''}${f.saturated?' · SATURATED':''}`],
       ['SD log',(s=>!s.card?'NO CARD · not logging':!s.mounted?'card not mounted · not logging':!s.logging?'finding log file…':
         `FLT${String(s.file).padStart(4,'0')}.BIN · ${s.written} records · ${s.failed} failed · ${s.dropped} dropped`)(m.d.sd)],

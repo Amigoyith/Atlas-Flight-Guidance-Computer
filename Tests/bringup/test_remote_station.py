@@ -100,6 +100,8 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual(d['adxl']['mg'],[0,0,1000]);self.assertEqual(d['baro']['pa'],101325)
         self.assertEqual((d['gnss']['fix'],d['gnss']['sv'],d['gnss']['lon_e7']),(3,12,-1170000000))
         self.assertEqual((f['apogee_ms'],f['roll_canard']),(0,0))
+        self.assertEqual(f['roll_control'],0)
+        w=flight_sample();w[56]|=1<<21;self.assertEqual(decode_snapshot(encode(w))['flight']['roll_control'],1)
         self.assertEqual(d['sd'],dict(card=1,mounted=1,logging=1,file=3,written=1200,failed=1,dropped=2))
         w=flight_sample();w[48]=2;w[49]=2;w[52]=(-150)&0xffffffff
         f=decode_snapshot(encode(w))['flight'];self.assertEqual((f['phase'],f['altitude_cm']),(2,-150))
@@ -107,7 +109,7 @@ class RemoteTests(unittest.TestCase):
         f=decode_snapshot(encode(w))['flight'];self.assertEqual((f['phase'],f['reason'],f['apogee_ms'],f['roll_canard']),(4,5,30000,3))
 
     def test_flight_snapshot_rejects_impossible_fields(self):
-        for offset,value in [(48,5),(49,7),(15,4),(115,8),(72,6),(72,1<<24),(56,1<<21),(56,6<<8),(118,1<<5),(118,101<<8),(13,2),(25,14),(106,1),(124,1)]:
+        for offset,value in [(48,5),(49,7),(15,4),(115,8),(72,6),(72,1<<24),(56,1<<22),(56,6<<8),(118,1<<5),(118,101<<8),(13,2),(25,14),(106,1),(124,1)]:
             w=flight_sample();w[offset]=value
             with self.assertRaises(ValueError):decode_snapshot(encode(w))
 

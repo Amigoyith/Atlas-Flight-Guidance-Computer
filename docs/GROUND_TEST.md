@@ -40,6 +40,24 @@ Firmware: ServoBench built with `-DATLAS_CANARD_ROLL_TEST=ON`, flashed from the 
 
 Then set in [`atlas_flight_app.c`](../App/Src/atlas_flight_app.c): `FLIGHT_ROLL_CANARD` (0 = PWM 7, 1 = PWM 8, 2 = PWM 1, 3 = PWM 2), that channel's `flight_direction[]` (Reverse ticked → `-1.0f`), and any `flight_pwm[]` neutral trim (10 µs per degree). Rebuild Release (step 1.3).
 
+## 2b. Roll canard look test (choose the flight program)
+
+The roll canard's direction in `build\Release\Atlas.hex` is set to `-1` from Spencer's bench: KST X10 servos turn counterclockwise, viewed from outside the shaft, for a higher pulse. That is correct only if the canard sits directly on an outward-pointing servo shaft. This 2-minute test confirms it on the rocket. It needs the ServoBench image (any version) and no calibration or spinning.
+
+1. Rocket nose-up, roll canard servo (PWM 7) plugged in, battery on, dashboard connected.
+2. **Servo workbench** → PWM 7 → tick the safety box → **Enable PWM** → **0°**.
+3. Move to **+10°**; the card shows about **1600 µs** (a higher pulse).
+4. Stand over the nose, look straight down, and watch the canard's **top (leading) edge**.
+5. **Stop all PWM.**
+
+| Top edge at the higher pulse, seen from above | Fly |
+|---|---|
+| **Clockwise** | `build\Release\Atlas.hex` is correct: roll control may be used |
+| **Counterclockwise** | `build\Release\Atlas.hex` is WRONG: fly `build\ReleaseNeutral\Atlas.hex` (or rebuild with `flight_direction` = `+1`) |
+| Not sure, linkage binds, or not done | Fly `build\ReleaseNeutral\Atlas.hex` |
+
+After flashing, **Remote Atlas → Flight state → Flight program** shows which one is on the board: **ROLL CONTROL ON** or **HOLD STRAIGHT**. Even with a clockwise result, the gyro sign through to the controller has only been checked in simulation; the team decides whether to accept that for this flight.
+
 ## 3. Radio link (still on the bench image)
 
 Second Atlas board as the ground station on the laptop's USB; both RFD900x radios on J9; rocket board on battery.

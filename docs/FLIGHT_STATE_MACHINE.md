@@ -138,6 +138,8 @@ There is no prior flight data, so this image goes straight onto the rocket. Do t
 **Build and flash**
 1. Build the flight image: `cmake --preset Release` then `cmake --build --preset Release`. Program `build/Release/Atlas.hex` over factory USB DFU exactly as in [startup](startup.md#4-program-the-stm32-over-usb-dfu) (BOOT0 high, STM32CubeProgrammer). The flight image has no USB maintenance mode, so the dashboard cannot update it; returning to a bench image also needs BOOT0 DFU.
 
+**Roll canard direction:** `flight_direction` is `-1` for all four canards, from Spencer's bench (KST X10 turns counterclockwise from outside the shaft for a higher pulse), assuming each canard sits directly on an outward-pointing shaft. Confirm with the look test in [Ground test](GROUND_TEST.md#2b-roll-canard-look-test-choose-the-flight-program); the dashboard's **Flight program** row shows which image is flashed.
+
 **If the canard direction was not checked:** flash the held-straight image instead: `cmake --preset Release -B build/ReleaseNeutral -DATLAS_FLIGHT_ROLL_CONTROL=OFF` then `cmake --build build/ReleaseNeutral`, and program `build/ReleaseNeutral/Atlas.hex`. All four canards stay held straight for the whole flight; phases, estimation, SD log, telemetry and the landed buzzer are unchanged. A reversed roll canard would add spin instead of removing it, so never fly active control unchecked.
 
 **Canard direction and trim (with the ServoBench roll test, before flashing the flight image)**
