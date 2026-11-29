@@ -17,7 +17,8 @@ ROOT=Path(__file__).resolve().parents[2]
 @unittest.skipUnless(os.name=='nt','Windows batch-launcher integration')
 class PortabilityTests(unittest.TestCase):
     def test_fresh_clone_and_non_ascii_metacharacter_paths(self):
-        workspace=Path(tempfile.mkdtemp(prefix='atlas-portability-'))
+        # resolve(): runner TEMP can be an 8.3 short name (RUNNER~1); the launcher prints long paths.
+        workspace=Path(tempfile.mkdtemp(prefix='atlas-portability-')).resolve()
         clone=workspace/'clone (offline) & Ω %ATLAS_MISSING%'
         clone.mkdir()
         shutil.copytree(ROOT/'tools/bringup',clone/'tools/bringup',ignore=shutil.ignore_patterns('__pycache__'))
