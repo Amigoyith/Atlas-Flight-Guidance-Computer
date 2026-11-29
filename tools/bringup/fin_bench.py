@@ -89,6 +89,11 @@ def build(preset: str) -> bool:
         return False
     env = os.environ.copy()
     env['PATH'] = os.pathsep.join(str(p.parent) for p in (cmake, ninja, gcc)) + os.pathsep + env.get('PATH', '')
+    if not (ROOT / 'ThirdParty/Fusion/Fusion/FusionAhrs.c').is_file():  # fresh clone without submodules
+        print('Fetching the Fusion submodule...')
+        if subprocess.run(['git', 'submodule', 'update', '--init'], cwd=ROOT).returncode:
+            print('Could not fetch ThirdParty/Fusion. Run: git submodule update --init')
+            return False
     print(f'Building {preset}...')
     for args in (['--preset', preset], ['--build', '--preset', preset]):
         if subprocess.run([str(cmake), *args], cwd=ROOT, env=env).returncode:
