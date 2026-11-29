@@ -5,7 +5,7 @@
 /* Layout: a schematic-sheet header with tabs; the explorer is a two-pane bench (index left, part detail right) that stacks on phones. Layer colours follow the signal path from bus to application. */
 :root{
   --bg:#f4f6f8; --panel:#ffffff; --fg:#151b22; --muted:#5a6672; --line:#d6dde4; --soft:#eaeef2; --accent:#0b6b8a;
-  --l-common:#6b7480; --l-transport:#7a4fbf; --l-sensor:#0f8a6c; --l-peripheral:#b36b00; --l-integration:#2563b0; --l-owner:#b3364f; --l-consumer:#4b5560; --l-platform:#2563b0; --l-link:#b3364f; --l-flight:#4b5560; --l-bench:#4b5560;
+  --l-common:#6b7480; --l-transport:#7a4fbf; --l-sensor:#0f8a6c; --l-peripheral:#b36b00; --l-integration:#2563b0; --l-owner:#b3364f; --l-consumer:#4b5560; --l-platform:#2563b0; --l-link:#b3364f; --l-control:#4b5560; --l-flight:#4b5560; --l-bench:#4b5560;
   --warn:#a35a00; --bad:#b3263e; --good:#1d7a45;
   --display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -13,11 +13,11 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0f1418; --panel:#161d23; --fg:#e7edf2; --muted:#9aa7b3; --line:#2a343d; --soft:#1e2730; --accent:#4cb8d9;
-  --l-common:#9aa3ad; --l-transport:#b393f0; --l-sensor:#43c9a5; --l-peripheral:#f0a845; --l-integration:#6aa5f2; --l-owner:#f07a92; --l-consumer:#a5afb9; --l-platform:#6aa5f2; --l-link:#f07a92; --l-flight:#a5afb9; --l-bench:#a5afb9;
+  --l-common:#9aa3ad; --l-transport:#b393f0; --l-sensor:#43c9a5; --l-peripheral:#f0a845; --l-integration:#6aa5f2; --l-owner:#f07a92; --l-consumer:#a5afb9; --l-platform:#6aa5f2; --l-link:#f07a92; --l-control:#a5afb9; --l-flight:#a5afb9; --l-bench:#a5afb9;
   --warn:#f0a845; --bad:#ff6f86; --good:#58c98a; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0f1418; --panel:#161d23; --fg:#e7edf2; --muted:#9aa7b3; --line:#2a343d; --soft:#1e2730; --accent:#4cb8d9;
-  --l-common:#9aa3ad; --l-transport:#b393f0; --l-sensor:#43c9a5; --l-peripheral:#f0a845; --l-integration:#6aa5f2; --l-owner:#f07a92; --l-consumer:#a5afb9; --l-platform:#6aa5f2; --l-link:#f07a92; --l-flight:#a5afb9; --l-bench:#a5afb9;
+  --l-common:#9aa3ad; --l-transport:#b393f0; --l-sensor:#43c9a5; --l-peripheral:#f0a845; --l-integration:#6aa5f2; --l-owner:#f07a92; --l-consumer:#a5afb9; --l-platform:#6aa5f2; --l-link:#f07a92; --l-control:#a5afb9; --l-flight:#a5afb9; --l-bench:#a5afb9;
   --warn:#f0a845; --bad:#ff6f86; --good:#58c98a; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px}
@@ -350,8 +350,8 @@ loop:
 const MAP = __DATA__;
 (() => {
   const M = MAP.modules, ORDER = MAP.order;
-  const LNAME = {common:'Common', transport:'Transport (bus)', sensor:'Sensor drivers', peripheral:'Other peripherals', platform:'Platform', link:'Radio link', flight:'Flight application', bench:'Bench application'};
-  const LDESC = {common:'App/common · status codes, time, sample types, ring buffer', transport:'App/drivers/transport · SPI and UART access shared by drivers', sensor:'App/drivers/sensors · one file per chip', peripheral:'App/drivers/peripherals · radio, BLE, buzzer, LED, ADC, SD, expansion, USB', platform:'App/platform · board, RTOS tasks that own hardware, the access API', link:'App/link · telemetry snapshot and radio framing', flight:'App/flight · phases, estimator, canard control (not drivers)', bench:'App/bench · bring-up and ServoBench tools (not drivers)'};
+  const LNAME = {common:'Common', transport:'Transport (bus)', sensor:'Sensor drivers', peripheral:'Other peripherals', platform:'Platform', link:'Radio link', control:'Fin-tab control', flight:'Flight application', bench:'Bench application'};
+  const LDESC = {common:'App/common · status codes, time, sample types, ring buffer', transport:'App/drivers/transport · SPI and UART access shared by drivers', sensor:'App/drivers/sensors · one file per chip', peripheral:'App/drivers/peripherals · radio, BLE, buzzer, LED, ADC, SD, expansion, USB', platform:'App/platform · board, RTOS tasks that own hardware, the access API', link:'App/link · telemetry snapshot and radio framing', control:'App/control · roll PID, CFD fin model, fin allocation (not drivers)', flight:'App/flight · phases, estimator, flight application (not drivers)', bench:'App/bench · bring-up and ServoBench tools (not drivers)'};
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const color = l => `var(--l-${l})`;
@@ -383,7 +383,7 @@ const MAP = __DATA__;
     const drv = api.pulls_in.filter(k => DRIVER_LAYERS.includes(M[k]?.layer));
     F.push([drv.length ? 'warn' : 'info', `<b><code>atlas_sensor_api.h</code> pulls in ${api.pulls_in.length} headers</b>${drv.length ? `, including ${drv.map(k => `<code>atlas_${k}.h</code>`).join(', ')}, only when that driver is enabled in the build (BNO085 is off by default)` : ', and no driver'}. This is the header application code includes.`]);
   }
-  for (const [k, m] of Object.entries(M)) if (m.pulls_in.length > 12 && !['flight','bench'].includes(m.layer))
+  for (const [k, m] of Object.entries(M)) if (m.pulls_in.length > 12 && !['control','flight','bench'].includes(m.layer))
     F.push(['warn', `<b><code>atlas_${k}.h</code> pulls in ${m.pulls_in.length} headers.</b> Include it only where the full definition is needed.`]);
   for (const [k, m] of Object.entries(M)) for (const u of m.upward)
     F.push(['warn', `<b><code>atlas_${k}.h</code> includes <code>atlas_${u}.h</code></b>: ${LNAME[m.layer].toLowerCase()} depends on ${LNAME[M[u].layer].toLowerCase()}.`]);

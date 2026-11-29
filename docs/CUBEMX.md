@@ -7,7 +7,7 @@
 | Location | Owner | Rule |
 |---|---|---|
 | [`Core/`](../Core/), [`USB_DEVICE/`](../USB_DEVICE/), [`FATFS/`](../FATFS/), [`Drivers/`](../Drivers/), [`Middlewares/`](../Middlewares/), [`cmake/stm32cubemx/`](../cmake/stm32cubemx/CMakeLists.txt) | CubeMX | Edit only inside `USER CODE BEGIN/END` blocks. Everything else is overwritten. |
-| [`App/common`](../App/common/), [`App/drivers`](../App/drivers/), [`App/platform`](../App/platform/), [`App/link`](../App/link/), [`App/flight`](../App/flight/), [`App/bench`](../App/bench/) | Atlas | All Atlas logic, one folder per layer (each `.c` next to its `.h`). Generated files reach it through one-line calls in their USER CODE blocks. |
+| [`App/common`](../App/common/), [`App/drivers`](../App/drivers/), [`App/platform`](../App/platform/), [`App/link`](../App/link/), [`App/flight`](../App/flight/), [`App/control`](../App/control/), [`App/bench`](../App/bench/) | Atlas | All Atlas logic, one folder per layer (each `.c` next to its `.h`). Generated files reach it through one-line calls in their USER CODE blocks. |
 | [`App/CubeOverrides/`](../App/CubeOverrides/) | Atlas | Replacements of generated files that have no USER CODE hooks (see below). |
 | [`ThirdParty/`](../ThirdParty/) | Atlas | FreeRTOS and CEVA; CubeMX does not manage them. Do not enable CubeMX's FREERTOS middleware. |
 | [`CMakeLists.txt`](../CMakeLists.txt), [`cmake/atlas_cube_overrides.cmake`](../cmake/atlas_cube_overrides.cmake), [`EWARM/`](../EWARM/) | Atlas | CubeMX creates the top-level `CMakeLists.txt` once and never rewrites it. The IAR project is maintained by hand because the CubeMX toolchain is CMake. |

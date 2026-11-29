@@ -78,14 +78,16 @@ def main():
         raise RuntimeError('Install Python 3.10 or newer from https://www.python.org/downloads/'
                            + platform + ' and run the launcher again.')
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('dashboard', 'demo', 'build', 'servo-build', 'setup'))
+    parser.add_argument('mode', choices=('dashboard', 'demo', 'build', 'servo-build', 'fin-bench', 'setup'))
     parser.add_argument('arguments', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     python = environment()
     if args.mode == 'setup':
         print(json.dumps(dict(ready=True, root=str(ROOT), python=str(python), offline_setup=True), indent=2))
         return 0
-    if args.mode in ('build', 'servo-build'):
+    if args.mode == 'fin-bench':
+        command = [str(python), '-B', str(Path(__file__).with_name('fin_bench.py'))]
+    elif args.mode in ('build', 'servo-build'):
         command = [str(python), '-B', str(Path(__file__).with_name('build_firmware.py'))]
         if args.mode == 'servo-build': command.append('--servo-bench')
     else:

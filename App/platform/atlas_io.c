@@ -1148,6 +1148,14 @@ static AtlasStatus io_execute_unlocked(const IoQueued *queued)
             for (uint32_t i = 0; i < ATLAS_IO_PWM_CHANNELS; ++i)
                 if ((bits & (1U << i)) != 0U && (command->arguments.pwm_multi.pulse_us[i] < settings.pwm[i].minimum_us ||
                     command->arguments.pwm_multi.pulse_us[i] > settings.pwm[i].maximum_us)) return ATLAS_ERROR_ARGUMENT;
+            /* Atomic frame: with update events blocked (UDIS) while the compares are written, every
+             * channel switches to its new pulse at the same 3 ms frame boundary. Without it an update
+             * could land between writes and send one frame with some tabs old and some new, briefly
+             * breaking the equal-and-opposite (differential) pattern. Preload keeps pulses glitch-free. */
+            const uint32_t cr1_tim1 = TIM1->CR1, cr1_tim3 = TIM3->CR1;
+            TIM1->CR1 = cr1_tim1 | TIM_CR1_UDIS;
+            TIM3->CR1 = cr1_tim3 | TIM_CR1_UDIS;
+            __DMB();
             for (uint32_t i = 0; i < ATLAS_IO_PWM_CHANNELS; ++i)
                 if ((bits & (1U << i)) != 0U)
                 {
@@ -1155,6 +1163,9 @@ static AtlasStatus io_execute_unlocked(const IoQueued *queued)
                                           command->arguments.pwm_multi.pulse_us[i]);
                     working.commanded_pwm_us[i] = command->arguments.pwm_multi.pulse_us[i];
                 }
+            __DMB();
+            TIM1->CR1 = cr1_tim1;
+            TIM3->CR1 = cr1_tim3;
             return ATLAS_OK;
         }
         case ATLAS_IO_GPIO_SET:

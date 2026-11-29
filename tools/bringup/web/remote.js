@@ -32,7 +32,7 @@
   const phaseNames=['PAD','BOOST','COAST','DESCENT','LANDED'];
   const reasonNames=['—','boost (ADXL > 5 g)','burnout (ADXL < 1 g)','barometer descending 10 s','coast timeout 60 s',
     'altitude steady 10 s','descent timeout 15 min'];
-  const canardNames=['ACTIVE','DISABLED','LOW AIRSPEED','INVALID INPUT','NOT CONFIGURED','RECOVERY'];
+  const finNames=['OFF','ACTIVE','LOW AIRSPEED','INVALID INPUT','NOT CONFIGURED','ESTIMATE UNCERTAIN'];
   const faultNames=['none','startup','board service','sensor sample','sensor stale','IO stalled','application stalled',
     'application deadline','IO deadline','stack margin','watchdog','assert','stack overflow','scheduler','output service'];
   const scaled=(n,s,dp,unit)=>Number.isFinite(n)?number(n/s,dp)+' '+unit:'—';
@@ -51,18 +51,25 @@
       ['Apogee',f.apogee_ms&&f.launch_ms?`${scaled(f.max_altitude_cm,100,1,'m')} at T+${number(elapsed(f.apogee_ms,f.launch_ms)/1000,1)} s${f.phase>=3?'':' (so far)'}`:'—'],
       ['GPS',m.fix?`${number(m.d.gnss.lat_e7/1e7,7)}, ${number(m.d.gnss.lon_e7/1e7,7)} · ${m.d.gnss.sv} satellites · ±${number(m.d.gnss.hacc_mm/1000,1)} m`:m.gnss?`no 3D fix · ${m.d.gnss.sv} satellites`:'no receiver data'],
       ['Outputs',`${f.outputs_permitted?'permitted':'BLOCKED ('+fault(f.output_block)+')'} · ${f.signal_off?'servo signal OFF':'servos held'} · enabled mask 0x${f.pwm_mask.toString(16).toUpperCase()}`],
-      ['Servo pulses PWM 7 / 8 / 1 / 2',[6,7,0,1].map(i=>f.pulse_us[i]+' µs').join(' / ')+` · roll canard PWM ${[7,8,1,2][f.roll_canard]}`],
-      ['Flight program',f.roll_control?'ROLL CONTROL ON · roll canard moves in coast (build\\Release)':'HOLD STRAIGHT · all canards fixed at 0° (build\\ReleaseNeutral)'],
-      ['Canards',`${canardNames[f.canard_state]??f.canard_state} · ${scaled(f.deflection_mdeg,1000,2,'°')} · authority ${scaled(f.authority_milli,10,0,'%')} · q ${scaled(f.dynamic_pressure_pa,1,0,'Pa')}${f.roll_holding?' · holding roll':''}${f.saturated?' · SATURATED':''}`],
+      ['Servo pulses PWM 3 / 4 / 5 / 6',[2,3,4,5].map(i=>f.pulse_us[i]+' µs').join(' / ')],
+      ['Flight program',f.ground_test?`GROUND TEST · no flight stages · control ${f.ground_armed?'ARMED: turn or tilt the rocket by hand':'not armed yet (keep still, nose up)'} (build\\FinGroundTest)`:
+        f.roll_control?'ROLL CONTROL ON · four fin tabs stop the roll in coast (build\\Release)':'HOLD STRAIGHT · fin tabs fixed at 0° in flight (build\\ReleaseNeutral)'],
+      ['Pad fin check',f.fin_check?`NOW: fin ${f.fin_check_fin} (PWM ${[3,4,5,6][f.fin_check_fin]}) at +5° · trailing edge counterclockwise from above`:f.fin_check_done?'done':'waiting for PWM'],
+      ['Fin tabs 0 / 1 / 2 / 3',`${finNames[f.fin_state]??f.fin_state} · ${vector(f.deflection_mdeg,1000,'°')}${f.saturated?' · SATURATED':''}${f.rate_limited?' · rate limited':''} · ${f.tilt_active?'roll + pitch/yaw':'roll only'}`],
+      ['Moment requested (X / roll / Z)',vector(f.moment_requested_mnm,1000,'N·m')],
+      ['Moment from CFD at the tabs',`${vector(f.moment_cfd_mnm,1000,'N·m')} · roll disturbance ${scaled(f.disturbance_mrad_s2,1000,2,'rad/s²')}`],
+      ['Control inputs: airspeed / altitude MSL',`${scaled(f.control_airspeed_cm_s,100,1,'m/s')}${f.airspeed_clamped?' (outside CFD)':''} / ${scaled(f.control_altitude_msl_dm,10,0,'m')}${f.altitude_clamped?' (outside CFD)':''}`],
+      ['Control compute (480 MHz)',`step ${f.control_cycles} / worst ${f.control_cycles_max} cycles · probe ×${f.compute_stress}: ${f.stress_cycles} / worst ${f.stress_cycles_max} cycles = ${number(f.stress_cycles_max/480,1)} µs · EKF worst ${number(f.ekf.cycles_max/480,1)} µs of 10000`],
       ['SD log',(s=>!s.card?'NO CARD · not logging':!s.mounted?'card not mounted · not logging':!s.logging?'finding log file…':
         `FLT${String(s.file).padStart(4,'0')}.BIN · ${s.written} records · ${s.failed} failed · ${s.dropped} dropped`)(m.d.sd)],
-      ['Mounted at launch',f.phase?`${f.canard_mounted?'yes':'NO'} · estimator ${f.ready_at_launch?'ready':'NOT ready'} at launch`:'—'],
+      ['EKF',`${f.ekf.aligned?'aligned':'NOT aligned (keep still, nose up)'}${f.ekf.still?' · still':''} · tilt σ ${number(f.ekf.tilt_std_ddeg/10,1)}° · airspeed σ ${number(f.ekf.airspeed_std_cm_s/100,1)} m/s · using ${['baro','gnss','mag'].filter(k=>f.ekf[k]).join(', ')||'IMU only'}${f.ekf.clipped?' · ACCEL CLIPPED (ADXL375 used)':''}${f.phase?` · ${f.ready_at_launch?'aligned':'NOT aligned'} at launch`:''}`],
+      ['EKF vertical speed',scaled(f.ekf.velocity_up_cm_s,100,1,'m/s')],
       ['Altitude / climb / max',`${scaled(f.altitude_cm,100,1,'m')} / ${scaled(f.climb_cm_s,100,1,'m/s')} / ${scaled(f.max_altitude_cm,100,1,'m')}`],
       ['ADXL375 |a| / speed along nose',`${scaled(f.accel_mg,1000,2,'g')} / ${scaled(f.speed_cm_s,100,1,'m/s')}`],
       ['ADXL375 pad reading',padMag===null?'—':`${number(padMag,0)} mg (expect about 1000)`],
-      ['Roll / pitch / yaw rate',vector(f.body_rate_mdps,1000,'°/s')],
+      ['Body rates X / roll / Z',vector(f.body_rate_mdps,1000,'°/s')],
       ['Nose axis (IMU)',vector(f.nose_milli,1000,'')],
-      ['Gyro bias',vector(f.gyro_bias_mdps,1000,'°/s')],
+      ['Gyro bias (EKF)',vector(f.gyro_bias_mdps,1000,'°/s')],
       ['Supervisor fault',fault(f.fault)],
       ['Errors: sampling / service / IO late / app late',f.errors.join(' / ')],
       ['IMU samples / gaps / accel saturations / mag used',`${f.samples} / ${f.gaps} / ${f.accel_saturated} / ${f.mag_used}`],

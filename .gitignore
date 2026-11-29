@@ -54,3 +54,6 @@ __pycache__/
 .atlas-launch.log
 .atlas-setup.lock
 .venv.unusable-*/
+
+# Fin bench checklist results (local to each bench session)
+/bench_results/

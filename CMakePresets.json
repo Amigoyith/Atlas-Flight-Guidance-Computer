@@ -55,6 +55,30 @@
                 "ATLAS_BRINGUP": "OFF",
                 "ATLAS_SERVO_BENCH": "OFF"
             }
+        },
+        {
+            "name": "ReleaseNeutral",
+            "displayName": "Flight image, fin tabs held at 0 deg",
+            "inherits": "Release",
+            "cacheVariables": {
+                "ATLAS_FLIGHT_ROLL_CONTROL": "OFF"
+            }
+        },
+        {
+            "name": "FinGroundTest",
+            "displayName": "Control ground test: no flight stages, control armed on the bench (NOT for flight)",
+            "inherits": "Release",
+            "cacheVariables": {
+                "ATLAS_FIN_GROUND_TEST": "ON"
+            }
+        },
+        {
+            "name": "ComputeStress",
+            "displayName": "Flight image, 100x fin-control compute probe (bench only)",
+            "inherits": "Release",
+            "cacheVariables": {
+                "ATLAS_FIN_COMPUTE_STRESS": "100"
+            }
         }
     ],
     "buildPresets": [
@@ -77,6 +101,18 @@
         {
             "name": "Release",
             "configurePreset": "Release"
+        },
+        {
+            "name": "ReleaseNeutral",
+            "configurePreset": "ReleaseNeutral"
+        },
+        {
+            "name": "FinGroundTest",
+            "configurePreset": "FinGroundTest"
+        },
+        {
+            "name": "ComputeStress",
+            "configurePreset": "ComputeStress"
         }
     ]
 }

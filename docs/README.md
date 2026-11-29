@@ -19,6 +19,7 @@
 | Change pins, clocks, DMA or interrupts in CubeMX and regenerate | [CubeMX regeneration](CUBEMX.md) |
 | Configure or tune the canard attitude controller (Fusion AHRS inputs) | [Canard control](CANARD_CONTROL.md) |
 | Airframe and canard numbers the controller needs (2026–27 baseline) | [Canard parameters](CANARD_PARAMETERS.md) |
+| Fin-tab control and state estimation: EKF, attitude + ADRC control law, CFD allocation over four tabs, bench test, compute measurement | [Fin-tab control](FIN_CONTROL.md) |
 | Flight phases (pad, engine on, coast, chute, landed), estimator modes, sensor timing, flight telemetry, deferred items | [Flight state machine](FLIGHT_STATE_MACHINE.md) |
 | Ground test procedure and results sheet before flight | [Ground test](GROUND_TEST.md) |
 | Understand a reported defect or the latest review evidence | [Current review report](REVIEW_REPORT.md) |

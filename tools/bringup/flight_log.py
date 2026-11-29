@@ -18,7 +18,7 @@ RECORD = 512
 
 
 def flatten(value, prefix='') -> dict:
-    """Nested dicts/lists to flat columns: flight.body_rate_mdps.0, ..."""
+    """Nested dicts/lists to flat columns: flight.roll_rate_mdps, ..."""
     if isinstance(value, dict):
         out = {}
         for k, v in value.items():

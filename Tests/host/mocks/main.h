@@ -134,6 +134,7 @@ typedef HAL_StatusTypeDef (*AtlasTestI2cReceiveHook)(I2C_HandleTypeDef *i2c,
 
 #define TIM_CHANNEL_1               (1U)
 #define TIM_CR1_CEN                 (1U)
+#define TIM_CR1_UDIS                (2U)
 #define TIM_CHANNEL_2               (2U)
 #define HAL_TIM_ACTIVE_CHANNEL_1    (1U)
 #define TIM15                       (&atlas_test_tim15_instance)

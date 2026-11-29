@@ -15,7 +15,7 @@ template = Path(__file__).with_name('driver_map_template.html')
 FOLDER_LAYER = {  # App folder -> layer, lowest first
     'common': 'common', 'drivers/transport': 'transport', 'drivers/sensors': 'sensor',
     'drivers/peripherals': 'peripheral', 'platform': 'platform', 'link': 'link',
-    'flight': 'flight', 'bench': 'bench',
+    'control': 'control', 'flight': 'flight', 'bench': 'bench',
 }
 ORDER = list(FOLDER_LAYER.values())
 files = {}
@@ -112,7 +112,7 @@ for m in mods.values():
         f['callers'] = sorted({(c['module'], c['func']) for c in callers.get(f['name'], [])})
         f['callers'] = [dict(module=a, func=b) for a, b in f['callers']]
 rank = lambda k: ORDER.index(mods[k]['layer']) if k in mods else 99
-APP = ('link', 'flight', 'bench')  # application layers may use each other
+APP = ('link', 'control', 'flight', 'bench')  # application layers may use each other
 def closure(k, seen=None):
     seen = set() if seen is None else seen
     for x in mods.get(k, {}).get('includes', []):

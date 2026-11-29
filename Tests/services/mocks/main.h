@@ -75,6 +75,7 @@ extern unsigned test_dma_launches, test_abort_calls;
 #define TEMPSENSOR_CAL1_ADDR (&test_temp_cal1)
 #define TEMPSENSOR_CAL2_ADDR (&test_temp_cal2)
 #define TIM_CR1_CEN 1U
+#define TIM_CR1_UDIS 2U
 #define TIM_DIER_UDE (1U<<8)
 #define TIM_EGR_UG 1U
 #define TIM_BDTR_MOE (1U<<15)

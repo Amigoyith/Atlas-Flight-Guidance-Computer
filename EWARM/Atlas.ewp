@@ -360,6 +360,7 @@
           <state>$PROJ_DIR$/../App/platform</state>
           <state>$PROJ_DIR$/../App/link</state>
           <state>$PROJ_DIR$/../App/flight</state>
+          <state>$PROJ_DIR$/../App/control</state>
           <state>$PROJ_DIR$/../App/bench</state>
           <state>$PROJ_DIR$/../ThirdParty/CEVA/sh2</state>
           <state>$PROJ_DIR$/../ThirdParty/Fusion/Fusion</state>
@@ -1119,6 +1120,10 @@
         <file><name>$PROJ_DIR$/../App/platform/atlas_boot.c</name></file>
         <file><name>$PROJ_DIR$/atlas_boot_branch.s</name></file>
         <file><name>$PROJ_DIR$/../App/drivers/peripherals/atlas_buzzer.c</name></file>
+        <file><name>$PROJ_DIR$/../App/control/atlas_attitude_controller.c</name></file>
+        <file><name>$PROJ_DIR$/../App/control/atlas_ekf.c</name></file>
+        <file><name>$PROJ_DIR$/../App/control/atlas_fin_control.c</name></file>
+        <file><name>$PROJ_DIR$/../App/control/atlas_fin_model.c</name></file>
         <file><name>$PROJ_DIR$/../App/flight/atlas_canard.c</name></file>
         <file><name>$PROJ_DIR$/../App/flight/atlas_canard_fusion.c</name></file>
         <file><name>$PROJ_DIR$/../App/common/atlas_clock_map.c</name></file>

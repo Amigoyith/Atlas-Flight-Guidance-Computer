@@ -69,7 +69,8 @@ Atlas sources live in one folder per layer under `App/`, each `.c` next to its `
 | `App/drivers/peripherals/` | RFD900x, BLE, buzzer, LED, ADC, SD, expansion, USB CDC |
 | `App/platform/` | Board, RTOS tasks that own hardware, and [`atlas_sensor_api.h`](../App/platform/atlas_sensor_api.h) |
 | `App/link/` | Telemetry snapshot and radio framing |
-| `App/flight/` | Flight phases, estimator, canard control, flight application |
+| `App/flight/` | Flight phases, estimator, flight application (canard control kept for the bench) |
+| `App/control/` | State estimation (EKF) and fin-tab control: state contract, attitude + ADRC control law, CFD fin-load model, four-fin allocation and servo map ([Fin-tab control](FIN_CONTROL.md)) |
 | `App/bench/` | Bring-up and ServoBench tools |
 
 Application code includes `atlas_sensor_api.h` (snapshot, IMU/magnetometer streams, commands, health) and never a driver header; only the sensor-I/O task in `atlas_rtos.c` calls drivers. A new `.c` file goes in its layer folder and in both [CMake](../CMakeLists.txt) and [IAR](../EWARM/Atlas.ewp); the repository check enforces both.

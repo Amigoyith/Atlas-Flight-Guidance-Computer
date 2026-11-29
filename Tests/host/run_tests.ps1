@@ -19,6 +19,7 @@ $canardOutput = Join-Path ([System.IO.Path]::GetTempPath()) 'atlas-host-canard-t
 $canardFusionOutput = Join-Path ([System.IO.Path]::GetTempPath()) 'atlas-host-canard-fusion-tests.exe'
 $flightOutput = Join-Path ([System.IO.Path]::GetTempPath()) 'atlas-host-flight-tests.exe'
 $flightEstimatorOutput = Join-Path ([System.IO.Path]::GetTempPath()) 'atlas-host-flight-estimator-tests.exe'
+$finControlOutput = Join-Path ([System.IO.Path]::GetTempPath()) 'atlas-host-fin-control-tests.exe'
 
 $sources = @(
     'Tests/host/test_protocols.c',
@@ -153,6 +154,23 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 & $flightEstimatorOutput
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
+
+& gcc -std=c11 -Wall -Wextra -Werror `
+    -I (Join-Path $repoRoot 'App/control') `
+    (Join-Path $repoRoot 'Tests/host/test_fin_control.c') `
+    (Join-Path $repoRoot 'Tests/host/test_ekf.c') `
+    (Join-Path $repoRoot 'Tests/host/sim_rocket.c') `
+    (Join-Path $repoRoot 'App/control/atlas_fin_control.c') `
+    (Join-Path $repoRoot 'App/control/atlas_attitude_controller.c') `
+    (Join-Path $repoRoot 'App/control/atlas_ekf.c') -lm -o $finControlOutput
+if ($LASTEXITCODE -ne 0) {
+    throw "Fin control test compilation failed with exit code $LASTEXITCODE."
+}
+
+& $finControlOutput
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }

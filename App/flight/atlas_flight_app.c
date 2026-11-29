@@ -1,18 +1,21 @@
 /**
  * @file atlas_flight_app.c
- * @brief Normal (flight) image application: phase state machine, state estimation,
- *        canard roll control and LoRa (RFD900x) telemetry in every phase.
+ * @brief Normal (flight) image application: phase state machine, EKF state estimation,
+ *        fin-tab control and LoRa (RFD900x) telemetry in every phase.
  *
  * Every 10 ms, AtlasRtos_ApplicationStep():
- * 1. Fuses all new LSM6DSV16B FIFO samples (480 Hz, per-sample timestamps) and MMC5983MA
- *    samples (100 Hz) in the flight estimator (state estimation).
+ * 1. State estimation: every new LSM6DSV16B FIFO sample (480 Hz) goes to the EKF
+ *    (App/control/atlas_ekf.h), with the ADXL375, MS5611, GNSS and (if enabled) MMC5983MA
+ *    updates. The older Fusion estimator still runs for the legacy calibration and display words.
  * 2. Steps the flight state machine from the ADXL375 and MS5611 only (state transitions).
- *    ENGINE_ON switches the estimator to gyro + magnetometer.
- * 3. Steps the canard roll controller, enabled only in COAST; CHUTE neutralizes the
- *    canards and stops their PWM signal 20 s later.
- * 4. Drives the canard PWM channels (FLIGHT_OUTPUTS_QUALIFIED): only FLIGHT_ROLL_CANARD
- *    follows the controller; the other three, and all four whenever control is off or
- *    outputs are blocked, are held at neutral.
+ * 3. Fin-tab control (App/control): the EKF's AtlasStateEstimate -> attitude + ADRC control law
+ *    -> desired moments -> CFD allocation over the four tabs, enabled only in COAST. On the pad,
+ *    once, the pad fin check moves each tab in turn to +5 deg. CHUTE returns the tabs to 0 deg
+ *    and stops their PWM signal 20 s later. Each step also times the controller, the EKF and
+ *    ATLAS_FIN_COMPUTE_STRESS synthetic control steps with the cycle counter.
+ *    Ground-test image (ATLAS_FIN_GROUND_TEST): no flight stages; control is armed once the EKF
+ *    has aligned and the pad fin check is done, with a fixed test airspeed.
+ * 4. Drives the four fin-tab PWM channels (FLIGHT_OUTPUTS_QUALIFIED).
  * 5. Beeps the buzzer every 2 s once LANDED.
  * 6. Appends a snapshot to the SD card (FLTnnnn.BIN, one file per boot) every 100 ms.
  * 7. Sends a telemetry snapshot over the radio about once per second.
@@ -24,7 +27,8 @@
 #include <math.h>
 #include <string.h>
 #include "atlas_buzzer.h"
-#include "atlas_canard.h"
+#include "atlas_ekf.h"
+#include "atlas_fin_control.h"
 #include "atlas_flight.h"
 #include "atlas_flight_estimator.h"
 #include "atlas_io.h"
@@ -41,42 +45,66 @@
  * structures-team values before flight; see docs/FLIGHT_STATE_MACHINE.md.
  * ------------------------------------------------------------------------------------- */
 
-/** 1: the canard PWM channels are configured with flight_pwm[] and driven (test flight).
+/** 1: the fin-tab PWM channels are configured with flight_pwm[] and driven (test flight).
  * 0: the image computes and transmits everything but never configures or enables PWM.
  * The limits below are conservative defaults (+-10 deg around the KST 1500 us neutral);
  * check each linkage on the pad before launch. */
 #define FLIGHT_OUTPUTS_QUALIFIED 1
 
-#define FLIGHT_CANARDS 4U
-/** Zero-based PWM channels driving the canards: PCB PWM 7, 8, 1, 2 (same as the bench). */
-static const uint8_t flight_channel[FLIGHT_CANARDS] = {6U, 7U, 0U, 1U};
-/** CHECK BEFORE LAUNCH: the one canard (index into flight_channel, 0 = PWM 7) that does roll
- * control. The other three are always held at their flight_pwm[] neutral (0 deg). */
-#define FLIGHT_ROLL_CANARD 0U
-/** CMake ATLAS_FLIGHT_ROLL_CONTROL (default ON). OFF: the roll canard is never moved, so all four
- * canards stay held straight; estimation, phases, logging and telemetry are unchanged. Use it
- * when the canard direction has not been checked. */
+#define FLIGHT_FINS ATLAS_FIN_COUNT
+/** CHECK ON PAD (pad fin check): zero-based PWM channels driving fin tabs 0-3, which must sit
+ * counterclockwise seen from above starting at fin 0 (body +X): PCB PWM 3, 4, 5, 6 (J21, J6, J15,
+ * J16 = PE9/PE11/PE13/PE14, TIM1 CH1-4), the fin-tab servos of the built rocket
+ * (smichaelson/Atlas-Repository Core/BOARD.md). Which tab each one moves is confirmed by the pad check. */
+static const uint8_t flight_channel[FLIGHT_FINS] = {2U, 3U, 4U, 5U};
+/** IMU axis that points toward fin 0, i.e. body +X; the EKF makes it perpendicular to the nose
+ * measured on the pad. Rev. 0.1 mounting (Atlas Sensor Orientation drawing): LSM6DSV16B +x = nose,
+ * -y = body +X (fin 0 span), +z = body +Z. Matters only when pitch/yaw is active. */
+static const float flight_fin0_axis_imu[3] = {0.0f, -1.0f, 0.0f};
+/** CMake ATLAS_FLIGHT_ROLL_CONTROL (default ON). OFF (preset ReleaseNeutral): the tabs are held
+ * at 0 deg in flight; the pad fin check, estimation, phases, logging and telemetry are unchanged.
+ * Use it when the tab directions have not been checked. */
 #ifndef ATLAS_FLIGHT_ROLL_CONTROL
 #define ATLAS_FLIGHT_ROLL_CONTROL 1
 #endif
-/** Canard azimuths (body +X toward +Y). Roll-only coupled control gives every canard the same
- * deflection, so these only matter if pitch/yaw control is enabled later. */
-static const float flight_azimuth_deg[FLIGHT_CANARDS] = {0.0f, 90.0f, 180.0f, 270.0f};
-/** Per-canard direction (+1/-1) so a canard pushes against a spin; +1 means a higher pulse turns
- * the canard clockwise viewed from outside its shaft. -1 for all four: KST X10 servos turn
- * counterclockwise from outside the shaft for a higher pulse (Spencer's bench, Reverse mask 15),
- * assuming each canard sits directly on an outward-pointing servo shaft. NOT confirmed on the
- * rocket: check with the look test in docs/GROUND_TEST.md. Only FLIGHT_ROLL_CANARD moves in flight. */
-static const float flight_direction[FLIGHT_CANARDS] = {-1.0f, -1.0f, -1.0f, -1.0f};
-/** CHECK ON PAD: minimum/neutral/maximum pulse of each canard linkage (KST: 10 us/deg,
- * 1500 us = 0 deg). The canard controller itself stays within +-5 deg (1450-1550 us). */
-static const AtlasPwmCalibration flight_pwm[FLIGHT_CANARDS] = {
-    {1400U, 1500U, 1600U}, {1400U, 1500U, 1600U}, {1400U, 1500U, 1600U}, {1400U, 1500U, 1600U}};
+/** CMake ATLAS_FIN_COMPUTE_STRESS (default 1; preset ComputeStress = 100): synthetic active
+ * fin-control steps timed every 10 ms, whatever the phase, to measure compute headroom on the
+ * bench. They never drive an output. */
+#ifndef ATLAS_FIN_COMPUTE_STRESS
+#define ATLAS_FIN_COMPUTE_STRESS 1
+#endif
+/** CMake ATLAS_FIN_GROUND_TEST (preset FinGroundTest; default OFF): bench test of the full
+ * control path with no flight stages. The phase machine is not run. Once the EKF has aligned
+ * (rocket still, nose up) and the pad fin check is done, control is ARMED and runs continuously
+ * on the EKF estimate, with the airspeed replaced by FLIGHT_GROUND_TEST_AIRSPEED_M_S (it is 0 on
+ * the bench). Pitch/yaw is active so tilting exercises the four-fin allocation; the observer's
+ * disturbance cancellation is off because the tabs cannot move the rocket on the bench. */
+#ifndef ATLAS_FIN_GROUND_TEST
+#define ATLAS_FIN_GROUND_TEST 0
+#endif
+#define FLIGHT_GROUND_TEST_AIRSPEED_M_S 100.0f
+/** CHECK ON PAD (pad fin check): +1 or -1 per tab so that a positive deflection turns that tab's
+ * trailing edge COUNTERCLOCKWISE seen from above (nose up). That is the CFD's positive
+ * deflection: lift toward the fin's +z, a clockwise roll moment. Default +1 = a higher pulse
+ * gives a positive deflection. NOT confirmed on the rocket: see docs/GROUND_TEST.md. */
+static const float flight_direction[FLIGHT_FINS] = {1.0f, 1.0f, 1.0f, 1.0f};
+/** CHECK ON PAD: minimum/neutral/maximum pulse of each tab linkage (KST X10 V8.0: 333 Hz,
+ * 1520 us = 0 deg, 10 us/deg, 1:1 linkage). The controller stays within +-10 deg (1420-1620 us);
+ * the tabs travel +-30 deg mechanically. Trim a tab by moving its neutral. */
+static const AtlasPwmCalibration flight_pwm[FLIGHT_FINS] = {
+    {1420U, 1520U, 1620U}, {1420U, 1520U, 1620U}, {1420U, 1520U, 1620U}, {1420U, 1520U, 1620U}};
+/** Pad fin check: once per boot, on the pad, FLIGHT_FIN_CHECK_DELAY_MS after the PWM is enabled,
+ * fin 0, 1, 2, 3 in turn go to +5 deg for FLIGHT_FIN_CHECK_MS each (order and direction check). */
+#define FLIGHT_FIN_CHECK_DEG 5.0f
+#define FLIGHT_FIN_CHECK_DELAY_MS 2000U
+#define FLIGHT_FIN_CHECK_MS 1500U
+/** After CHUTE the tabs are held at 0 deg, then their PWM signal stops (servos limp). */
+#define FLIGHT_RECOVERY_SIGNAL_OFF_MS 20000U
 
 #define FLIGHT_IMU_BATCH 32U
 #define FLIGHT_RADIO_CHUNK 50U  /* 50 bytes at 57600 baud = 8.7 ms, under the 10 ms TX limit. */
 #define FLIGHT_TM_PROFILE 2U    /* TM_PROFILE: 0 bringup, 1 ServoBench, 2 flight. */
-#define FLIGHT_TM_VERSION 0x020200U
+#define FLIGHT_TM_VERSION 0x020400U
 #define FLIGHT_BEEP_PERIOD_MS 2000U /* LANDED heartbeat: one beep every 2 s... */
 #define FLIGHT_BEEP_MS 200U         /* ...200 ms long at the buzzer's resonant frequency. */
 #define FLIGHT_LOG_PERIOD_MS 100U   /* SD log: one 512-byte snapshot every 100 ms (5 KB/s, 18 MB/h)... */
@@ -85,12 +113,23 @@ static const AtlasPwmCalibration flight_pwm[FLIGHT_CANARDS] = {
 
 static bool flight_started;
 static AtlasFlight flight;
-static AtlasFlightEstimator estimator;
-static AtlasCanard canard;
-static AtlasCanardOutput canard_out;
-static AtlasCanardConfig canard_config;
-static bool canard_configured, canard_valid, canard_mounted, estimator_ready_at_launch;
-static uint32_t canard_last_us;
+static AtlasFlightEstimator estimator;    /* Legacy Fusion estimator: calibration/display words only. */
+static AtlasEkf ekf;                      /* State estimation for control. */
+static AtlasStateEstimate state;          /* What control was given. */
+static bool ekf_ready_at_launch;
+static uint32_t ekf_baro_ms, ekf_gnss_ms, ekf_cycles, ekf_cycles_max;
+static AtlasFinControl fins;
+static AtlasFinControlOutput fin_out;
+static bool fins_configured;
+static uint32_t fin_last_us;              /* Timestamp of the IMU sample of the last control step. */
+static bool fin_check_done, fin_check_active, recovery_signal_off;
+static uint8_t fin_check_fin;             /* Tab being moved by the pad fin check. */
+static uint32_t fin_check_ms, chute_ms;
+static bool chute_seen;
+static AtlasFinControl stress_fins;       /* Scratch copy for the synthetic compute probe. */
+static AtlasFinControlOutput stress_out;
+static uint32_t control_cycles, control_cycles_max, stress_cycles, stress_cycles_max;
+static bool ground_armed;                 /* Ground test: control running. */
 static AtlasTelemetry telemetry;
 static bool telemetry_ready;
 static AtlasImuSample imu_batch[FLIGHT_IMU_BATCH];
@@ -131,49 +170,32 @@ static void flight_log_name(char name[13], uint16_t n)
 #define CAL_READY       (1U << 3) /* All of the above: ready to launch. */
 #define CAL_STILL       (1U << 4) /* Rocket currently still (bias is being learned). */
 
-/** @brief Canard controller for the flight: roll only, Apollyon-I-based guesses.
- * @param c Result. */
-static void flight_canard_config(AtlasCanardConfig *c)
+/** @brief Fin-tab control for the test flight: roll only, +-10 deg, CFD allocation. Vehicle
+ * constants (inertia, CG) are the atlas_attitude_controller.c / atlas_fin_control.c defaults,
+ * all ESTIMATES to be measured. @param c Result. */
+static void flight_fin_config(AtlasFinControlConfig *c)
 {
-    AtlasCanard_RollOnlyConfig(c);
-    c->canard_count = FLIGHT_CANARDS;
-    for (unsigned i = 0U; i < FLIGHT_CANARDS; ++i)
+    AtlasFinControl_DefaultConfig(c);
+    for (unsigned i = 0U; i < FLIGHT_FINS; ++i)
     {
-        c->canard[i].azimuth_deg = flight_azimuth_deg[i];
-        c->canard[i].servo_center_us = (float)flight_pwm[i].neutral_us;
-        c->canard[i].servo_us_per_deg = 10.0f * flight_direction[i]; /* KST X10: 10 us/deg. */
+        c->servo_neutral_us[i] = (float)flight_pwm[i].neutral_us;
+        c->servo_us_per_deg[i] = 10.0f * flight_direction[i]; /* KST X10: 10 us/deg. */
     }
-    /* GUESS: 27.5 cm^2 each. The controller assumes all four canards deflect together; only
-     * FLIGHT_ROLL_CANARD does, so a quarter of the area makes it command the deflection one
-     * canard needs for the same roll moment (still capped at max_deflection_deg). */
-    c->canard_area_m2 = 0.00275f / (float)FLIGHT_CANARDS;
-    c->canard_lift_slope_per_rad = 2.0f;     /* GUESS: replace with CFD. */
-    c->canard_arm_m = 0.95f;                 /* GUESS. */
-    c->canard_radius_m = 0.10f;              /* GUESS. */
-    c->inertia_kg_m2[0] = c->inertia_kg_m2[1] = 14.0f; /* ESTIMATE: Apollyon I at burnout. */
-    c->inertia_kg_m2[2] = 0.08f;             /* ESTIMATE. */
-    c->air_density_kg_m3 = 1.0f;
-    c->max_deflection_deg = 5.0f;            /* First active flight. */
-    c->min_pulse_us = 1000.0f;               /* Final clamp is the flight_pwm[] range. */
+    c->min_pulse_us = 1000.0f; /* Final clamp is the flight_pwm[] range. */
     c->max_pulse_us = 2000.0f;
-    /* sensor_from_body is set at launch from the nose axis measured on the pad
-     * (flight_mount_canards), so the board may be mounted in any orientation. */
+#if ATLAS_FIN_GROUND_TEST
+    c->law.use_disturbance = false; /* No air on the bench: the observer would only wind up. */
+    c->law.tilt_active = true;      /* Exercise pitch/yaw allocation by tilting the rocket. */
+#endif
 }
 
-/** @brief Point the canard controller's roll axis along the nose measured on the pad.
- * Azimuth 0 is taken from the IMU axis most perpendicular to the nose; for roll-only control
- * with coupled canards it does not matter. @return True if mounted. */
-static bool flight_mount_canards(void)
+/** @brief Start the cycle counter (DWT CYCCNT, 480 MHz core clock) for compute timing. */
+static void flight_cycle_counter_start(void)
 {
-    float nose[3];
-    if (!AtlasFlightEstimator_NoseImu(&estimator, nose)) return false;
-    float hint[3] = {0.0f, 0.0f, 0.0f};
-    unsigned k = 0U;
-    for (unsigned i = 1U; i < 3U; ++i) if (fabsf(nose[i]) < fabsf(nose[k])) k = i;
-    hint[k] = 1.0f;
-    if (!AtlasCanard_MountFromAxes(nose, hint, canard_config.sensor_from_body)) return false;
-    canard_configured = AtlasCanard_Init(&canard, &canard_config);
-    return canard_configured;
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+    DWT->LAR = 0xC5ACCE55U; /* Unlock DWT writes on the Cortex-M7. */
+    DWT->CYCCNT = 0U;
+    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 }
 
 /** @brief One-time setup on the first hook call. @param now_ms Tick. */
@@ -185,14 +207,23 @@ static void flight_start(uint32_t now_ms)
     AtlasFlightEstimatorConfig ec;
     AtlasFlightEstimator_DefaultConfig(&ec);
     /* Same magnetometer setting as the stabilization estimator: CMake ATLAS_STAB_USE_MAGNETOMETER
-     * (default OFF) and its unverified axis map/offset. Off, roll is gyro-only after launch. */
+     * (default OFF) and its unverified axis map/offset. */
     static const float mag_map[9] = ATLAS_STAB_MAG_TO_IMU, mag_offset[3] = ATLAS_STAB_MAG_OFFSET_GAUSS;
     ec.use_magnetometer = ATLAS_STAB_USE_MAGNETOMETER != 0;
     memcpy(ec.mag_to_imu, mag_map, sizeof(mag_map));
     memcpy(ec.mag_offset_gauss, mag_offset, sizeof(mag_offset));
     (void)AtlasFlightEstimator_Init(&estimator, &ec);
-    flight_canard_config(&canard_config);
-    canard_configured = AtlasCanard_Init(&canard, &canard_config);
+    AtlasEkfConfig kc;
+    AtlasEkf_DefaultConfig(&kc);
+    memcpy(kc.fin0_axis_imu, flight_fin0_axis_imu, sizeof(kc.fin0_axis_imu));
+    kc.use_magnetometer = ATLAS_STAB_USE_MAGNETOMETER != 0;
+    (void)AtlasEkf_Init(&ekf, &kc);
+    AtlasFinControlConfig fin_config;
+    flight_fin_config(&fin_config);
+    fins_configured = AtlasFinControl_Init(&fins, &fin_config);
+    static const float zero[FLIGHT_FINS] = {0.0f, 0.0f, 0.0f, 0.0f};
+    AtlasFinControl_Hold(&fins, zero, &fin_out);
+    flight_cycle_counter_start();
     const uint32_t uid[3] = {HAL_GetUIDw0(), HAL_GetUIDw1(), HAL_GetUIDw2()};
     uint32_t boot[2];
     AtlasTelemetry_NewBoot(boot);
@@ -202,19 +233,66 @@ static void flight_start(uint32_t now_ms)
     flight_started = true;
 }
 
-/** @brief Fuse every new magnetometer and IMU sample (state estimation). */
-static void flight_estimate(void)
+/** @brief State estimation: every new IMU and magnetometer sample to the legacy estimator and
+ * the EKF; ADXL375, MS5611 (each new sample) and GNSS (each new 3D fix) to the EKF.
+ * @param s Snapshot. */
+static void flight_estimate(const AtlasRtosSnapshot *s)
 {
+    const uint32_t start = DWT->CYCCNT;
+    /* EKF magnetometer map: Rev. 0.1 mounting from the Atlas Sensor Orientation drawing (LSM6 +x,+y,+z
+     * along body +Y,-X,+Z; MMC5983MA along -X,-Y,+Z, so IMU = (-my, mx, mz)). UNVERIFIED on the vehicle;
+     * the magnetometer stays off (ATLAS_STAB_USE_MAGNETOMETER) until it is checked. */
+    static const float mag_map[9] = {0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+    static const float mag_offset[3] = ATLAS_STAB_MAG_OFFSET_GAUSS;
     const size_t mags = AtlasRtos_ReadMagSamples(mag_batch, ATLAS_RTOS_MAG_RING_CAPACITY);
-    for (size_t i = 0U; i < mags; ++i) AtlasFlightEstimator_AddMag(&estimator, &mag_batch[i]);
+    for (size_t i = 0U; i < mags; ++i)
+    {
+        AtlasFlightEstimator_AddMag(&estimator, &mag_batch[i]);
+        float m[3], f[3];
+        for (unsigned k = 0U; k < 3U; ++k) m[k] = mag_batch[i].field_gauss[k] - mag_offset[k];
+        for (unsigned r = 0U; r < 3U; ++r) f[r] = mag_map[3U * r] * m[0] + mag_map[3U * r + 1U] * m[1] + mag_map[3U * r + 2U] * m[2];
+        (void)AtlasEkf_AddMag(&ekf, f); /* Ignored unless ATLAS_STAB_USE_MAGNETOMETER. */
+    }
+    if ((s->valid_mask & ATLAS_RTOS_VALID_ADXL375) != 0U && s->adxl375_status == ATLAS_OK)
+    {
+        const float a[3] = {s->adxl375.x_g * 9.80665f, s->adxl375.y_g * 9.80665f, s->adxl375.z_g * 9.80665f};
+        AtlasEkf_AddHighG(&ekf, a);
+    }
     size_t n;
     do
     {
         n = AtlasRtos_ReadImuSamples(imu_batch, FLIGHT_IMU_BATCH);
-        for (size_t i = 0U; i < n; ++i) (void)AtlasFlightEstimator_AddImu(&estimator, &imu_batch[i]);
+        for (size_t i = 0U; i < n; ++i)
+        {
+            (void)AtlasFlightEstimator_AddImu(&estimator, &imu_batch[i]);
+            (void)AtlasEkf_AddImu(&ekf, imu_batch[i].timestamp_us, imu_batch[i].gyro_rad_s, imu_batch[i].accel_m_s2);
+        }
     } while (n == FLIGHT_IMU_BATCH);
+    if ((s->valid_mask & ATLAS_RTOS_VALID_MS5611) != 0U && s->ms5611.timestamp_ms != ekf_baro_ms)
+    {
+        ekf_baro_ms = s->ms5611.timestamp_ms;
+        (void)AtlasEkf_AddBaro(&ekf, (float)s->ms5611.pressure_pa);
+    }
+    const AtlasGnssNavPvt *g = &s->gnss_nav_pvt;
+    if (g->received_at_ms != ekf_gnss_ms && g->fix_type == 3U && (g->flags & 1U) != 0U)
+    {
+        ekf_gnss_ms = g->received_at_ms;
+        const float vned[3] = {g->velocity_north_mm_s * 1e-3f, g->velocity_east_mm_s * 1e-3f, g->velocity_down_mm_s * 1e-3f};
+        (void)AtlasEkf_AddGnss(&ekf, g->latitude_1e7_deg * 1e-7, g->longitude_1e7_deg * 1e-7, g->height_msl_mm * 1e-3f, vned,
+                               g->horizontal_accuracy_mm * 1e-3f, g->vertical_accuracy_mm * 1e-3f, g->speed_accuracy_mm_s * 1e-3f);
+    }
+    ekf_cycles = DWT->CYCCNT - start;
+    if (ekf_cycles > ekf_cycles_max) ekf_cycles_max = ekf_cycles;
+    AtlasEkf_GetState(&ekf, &state);
+#if ATLAS_FIN_GROUND_TEST
+    /* Bench: the real airspeed is 0; pretend to fly at the test airspeed. */
+    state.airspeed_m_s = FLIGHT_GROUND_TEST_AIRSPEED_M_S;
+    state.airspeed_std_m_s = 0.0f;
+    if (AtlasEkf_Aligned(&ekf)) state.valid |= ATLAS_STATE_AIRSPEED;
+#endif
 }
 
+#if !ATLAS_FIN_GROUND_TEST
 /** @brief Step the phase machine from the ADXL375 and barometer (state transitions).
  * @param s Snapshot. @param now_ms Tick. */
 static void flight_transitions(const AtlasRtosSnapshot *s, uint32_t now_ms)
@@ -229,37 +307,98 @@ static void flight_transitions(const AtlasRtosSnapshot *s, uint32_t now_ms)
     in.baro_valid = (s->valid_mask & ATLAS_RTOS_VALID_MS5611) != 0U;
     in.now_ms = now_ms;
     const AtlasFlightPhase after = AtlasFlight_Step(&flight, &in);
-    /* The same ADXL375 sample also feeds the canard speed estimate (state estimation). */
     if (in.adxl_valid) (void)AtlasFlightEstimator_AddHighG(&estimator, in.adxl_g, in.adxl_ms);
     if (before == ATLAS_FLIGHT_PAD && after != ATLAS_FLIGHT_PAD)
     {
-        /* Launch: the accelerometer saturates in boost and reads drag in coast, so attitude
-         * continues on gyro + magnetometer only. Bias is frozen from the pad calibration. */
-        estimator_ready_at_launch = AtlasFlightEstimator_Ready(&estimator);
+        /* Launch: control needs an EKF aligned on the pad. */
+        ekf_ready_at_launch = AtlasEkf_Aligned(&ekf);
         AtlasFlightEstimator_SetMode(&estimator, ATLAS_FEST_GYRO_MAG);
-        canard_mounted = flight_mount_canards();
     }
+    if (flight.phase >= ATLAS_FLIGHT_CHUTE && !chute_seen) { chute_seen = true; chute_ms = now_ms; }
+}
+#endif
+
+/** @brief Synthetic active control steps on a scratch copy (200 m/s, 1000 m, spinning and
+ * tilted), timed, so the cost of the full control path is measured in every phase. */
+static void flight_compute_probe(void)
+{
+    static AtlasStateEstimate probe;
+    if (probe.valid == 0U)
+    {
+        probe.valid = ATLAS_STATE_ATTITUDE | ATLAS_STATE_BODY_RATES | ATLAS_STATE_AIRSPEED | ATLAS_STATE_ALTITUDE;
+        probe.attitude_body_to_enu[0] = 0.7071068f; probe.attitude_body_to_enu[1] = 0.7071068f;
+        probe.body_rate_rad_s[0] = 0.05f; probe.body_rate_rad_s[1] = 1.0f; probe.body_rate_rad_s[2] = -0.03f;
+        probe.airspeed_m_s = 200.0f;
+        probe.altitude_msl_m = 1000.0f;
+        probe.airspeed_std_m_s = 1.0f;
+        probe.tilt_std_rad = 0.01f;
+    }
+    const uint32_t start = DWT->CYCCNT;
+    for (unsigned i = 0U; i < (unsigned)ATLAS_FIN_COMPUTE_STRESS; ++i)
+    {
+        stress_fins = fins;
+        AtlasFinControl_Step(&stress_fins, &probe, 0.01f, true, &stress_out);
+    }
+    stress_cycles = DWT->CYCCNT - start;
+    if (stress_cycles > stress_cycles_max) stress_cycles_max = stress_cycles;
 }
 
-/** @brief Run the canard controller on the newest fused sample. */
-static void flight_control(void)
+/** @brief Pad fin check: once per boot, FLIGHT_FIN_CHECK_DELAY_MS after all fin PWM channels are
+ * enabled, fins 0-3 in turn go to +FLIGHT_FIN_CHECK_DEG for FLIGHT_FIN_CHECK_MS. @param now_ms Tick. */
+static void flight_pad_fin_check(uint32_t now_ms)
 {
-    if (!canard_configured || estimator.last_us == canard_last_us) return;
-    const bool enable = ATLAS_FLIGHT_ROLL_CONTROL && flight.phase == ATLAS_FLIGHT_COAST &&
-                        estimator_ready_at_launch && canard_mounted;
-    AtlasCanardInput in;
-    if (!AtlasFlightEstimator_CanardInput(&estimator, AtlasFlightEstimator_Speed(&estimator), enable,
-                                          flight.phase >= ATLAS_FLIGHT_CHUTE, &in))
+    const uint8_t mask = io_snapshot.pwm_enabled_mask;
+    bool all_enabled = true;
+    for (unsigned i = 0U; i < FLIGHT_FINS; ++i) all_enabled = all_enabled && (mask & (1U << flight_channel[i])) != 0U;
+    float hold[FLIGHT_FINS] = {0.0f, 0.0f, 0.0f, 0.0f};
+    if (all_enabled)
     {
-        canard_valid = false;
+        if (fin_check_ms == 0U) fin_check_ms = now_ms | 1U;
+        const uint32_t t = now_ms - fin_check_ms;
+        fin_check_active = t >= FLIGHT_FIN_CHECK_DELAY_MS && t < FLIGHT_FIN_CHECK_DELAY_MS + FLIGHT_FINS * FLIGHT_FIN_CHECK_MS;
+        fin_check_done = t >= FLIGHT_FIN_CHECK_DELAY_MS + FLIGHT_FINS * FLIGHT_FIN_CHECK_MS;
+        if (fin_check_active)
+        {
+            fin_check_fin = (uint8_t)((t - FLIGHT_FIN_CHECK_DELAY_MS) / FLIGHT_FIN_CHECK_MS);
+            hold[fin_check_fin] = FLIGHT_FIN_CHECK_DEG;
+        }
+    }
+    AtlasFinControl_Hold(&fins, hold, &fin_out);
+}
+
+/** @brief Fin-tab control on the newest IMU sample. Flight image: pad fin check, coast-only
+ * control, recovery hold. Ground test: pad fin check, then armed once the EKF has aligned, and
+ * control runs continuously. @param now_ms Tick. */
+static void flight_control(uint32_t now_ms)
+{
+    static const float zero[FLIGHT_FINS] = {0.0f, 0.0f, 0.0f, 0.0f};
+    flight_compute_probe();
+    if (!fins_configured) return;
+    if (chute_seen)
+    {
+        AtlasFinControl_Hold(&fins, zero, &fin_out);
+        recovery_signal_off = (uint32_t)(now_ms - chute_ms) >= FLIGHT_RECOVERY_SIGNAL_OFF_MS;
         return;
     }
-    canard_last_us = estimator.last_us;
-    (void)AtlasCanard_Step(&canard, &in, &canard_out);
-    canard_valid = canard_out.state != ATLAS_CANARD_INVALID_INPUT && canard_out.state != ATLAS_CANARD_NOT_CONFIGURED;
+    if (flight.phase == ATLAS_FLIGHT_PAD && !fin_check_done) { flight_pad_fin_check(now_ms); return; }
+    fin_check_active = false;
+#if ATLAS_FIN_GROUND_TEST
+    ground_armed = ground_armed || AtlasEkf_Aligned(&ekf);
+    const bool enable = ATLAS_FLIGHT_ROLL_CONTROL && ground_armed;
+#else
+    if (flight.phase == ATLAS_FLIGHT_PAD) { AtlasFinControl_Hold(&fins, zero, &fin_out); return; }
+    const bool enable = ATLAS_FLIGHT_ROLL_CONTROL && flight.phase == ATLAS_FLIGHT_COAST && ekf_ready_at_launch;
+#endif
+    if (state.timestamp_us == fin_last_us) return; /* No new IMU sample: keep the last command. */
+    const float dt = fin_last_us != 0U ? (float)(uint32_t)(state.timestamp_us - fin_last_us) * 1e-6f : 0.0f;
+    fin_last_us = state.timestamp_us;
+    const uint32_t start = DWT->CYCCNT;
+    AtlasFinControl_Step(&fins, &state, dt, enable, &fin_out);
+    control_cycles = DWT->CYCCNT - start;
+    if (control_cycles > control_cycles_max) control_cycles_max = control_cycles;
 }
 
-/** @brief Configure, enable, update and finally disable the canard PWM channels.
+/** @brief Configure, enable, update and finally disable the fin-tab PWM channels.
  * @param now_ms Tick. */
 static void flight_outputs(uint32_t now_ms)
 {
@@ -267,11 +406,11 @@ static void flight_outputs(uint32_t now_ms)
     while (AtlasIo_Receive(&result)) {} /* Sole consumer; results are observed via the snapshot. */
     if (!FLIGHT_OUTPUTS_QUALIFIED || output_signal_off) return;
     uint8_t mask = 0U;
-    for (unsigned i = 0U; i < FLIGHT_CANARDS; ++i) mask |= (uint8_t)(1U << flight_channel[i]);
+    for (unsigned i = 0U; i < FLIGHT_FINS; ++i) mask |= (uint8_t)(1U << flight_channel[i]);
     AtlasIoCommand cmd;
     memset(&cmd, 0, sizeof(cmd));
 
-    if (canard_out.signal_off)
+    if (recovery_signal_off)
     {
         cmd.type = ATLAS_IO_PWM_DISABLE;
         cmd.arguments.channel_mask = mask;
@@ -285,7 +424,7 @@ static void flight_outputs(uint32_t now_ms)
         cmd.type = ATLAS_IO_CONFIGURE;
         cmd.arguments.configuration.electrical_review_complete = true;
         cmd.arguments.configuration.pwm_allowed_mask = mask;
-        for (unsigned i = 0U; i < FLIGHT_CANARDS; ++i)
+        for (unsigned i = 0U; i < FLIGHT_FINS; ++i)
             cmd.arguments.configuration.pwm[flight_channel[i]] = flight_pwm[i];
         output_config_sent = AtlasIo_Submit(&cmd, NULL) == ATLAS_OK;
         output_attempt_ms = now_ms;
@@ -293,7 +432,7 @@ static void flight_outputs(uint32_t now_ms)
     }
     if ((io_snapshot.pwm_enabled_mask & mask) != mask)
     {
-        /* Enable at neutral on the pad so the canards are held through boost; retried after
+        /* Enable at neutral on the pad so the tabs are held through boost; retried after
          * any permission loss (which stops PWM). */
         if ((uint32_t)(now_ms - output_attempt_ms) < 1000U) return;
         cmd.type = ATLAS_IO_PWM_ENABLE;
@@ -304,11 +443,10 @@ static void flight_outputs(uint32_t now_ms)
     }
     cmd.type = ATLAS_IO_PWM_SET_MULTI;
     cmd.arguments.pwm_multi.channel_mask = mask;
-    for (unsigned i = 0U; i < FLIGHT_CANARDS; ++i)
+    for (unsigned i = 0U; i < FLIGHT_FINS; ++i)
     {
         const AtlasPwmCalibration *p = &flight_pwm[i];
-        uint16_t us = (ATLAS_FLIGHT_ROLL_CONTROL && canard_valid && i == FLIGHT_ROLL_CANARD) ?
-            canard_out.pulse_us[i] : p->neutral_us;
+        uint16_t us = fins_configured ? fin_out.pulse_us[i] : p->neutral_us;
         if (us < p->minimum_us) us = p->minimum_us;
         if (us > p->maximum_us) us = p->maximum_us;
         cmd.arguments.pwm_multi.pulse_us[flight_channel[i]] = us;
@@ -371,20 +509,40 @@ static void flight_snapshot(const AtlasRtosSnapshot *s, uint32_t now_ms, uint32_
     w[TM_BNO_TIME] = flight_tm(flight.altitude_m, 100.0f); w[TM_BNO_TIME + 1] = flight_tm(flight.climb_m_s, 100.0f);
     w[TM_BNO_TIME + 2] = flight_tm(flight.max_altitude_m, 100.0f); w[TM_BNO_TIME + 3] = flight_tm(flight.accel_g, 1000.0f);
     w[TM_BNO_ACCURACY] = (uint32_t)estimator.started | ((uint32_t)AtlasFlightEstimator_Ready(&estimator) << 1U) |
-        ((uint32_t)estimator.mode << 2U) | ((uint32_t)estimator_ready_at_launch << 3U) |
-        ((uint32_t)canard_out.state << 8U) | ((uint32_t)canard_out.signal_off << 16U) |
-        ((uint32_t)canard_out.roll_holding << 17U) | ((uint32_t)canard_out.saturated << 18U) |
+        ((uint32_t)estimator.mode << 2U) | ((uint32_t)ekf_ready_at_launch << 3U) |
+        ((uint32_t)fin_out.state << 8U) | ((uint32_t)recovery_signal_off << 16U) |
+        ((uint32_t)fin_check_active << 17U) | ((uint32_t)fin_out.saturated << 18U) |
         ((uint32_t)FLIGHT_OUTPUTS_QUALIFIED << 19U) | ((uint32_t)AtlasRtos_OutputsPermitted() << 20U) |
-        ((uint32_t)(ATLAS_FLIGHT_ROLL_CONTROL != 0) << 21U);
+        ((uint32_t)(ATLAS_FLIGHT_ROLL_CONTROL != 0) << 21U) | ((uint32_t)fin_out.rate_limited << 22U) |
+        ((uint32_t)fin_out.airspeed_clamped << 23U) | ((uint32_t)fin_out.altitude_clamped << 24U) |
+        ((uint32_t)fin_check_done << 25U) | ((uint32_t)(ATLAS_FIN_GROUND_TEST != 0) << 26U) |
+        ((uint32_t)ground_armed << 27U) | ((uint32_t)(fin_check_fin & 3U) << 28U) |
+        ((uint32_t)fins.config.law.tilt_active << 30U);
     w[TM_BNO_ACCEL] = flight_tm(estimator.axial_velocity_m_s, 100.0f);
     w[TM_BNO_ACCEL + 1] = flight_tm(estimator.adxl_axial_g, 1000.0f);
     w[TM_BNO_ACCEL + 2] = flight_tm(estimator.cos_tilt, 1000.0f);
-    for (unsigned i = 0U; i < 3U; ++i) w[TM_BNO_GYRO + i] = flight_tm(canard_out.body_rate_dps[i], 1000.0f);
-    w[TM_BNO_MAG] = flight_tm(canard_out.deflection_deg[0], 1000.0f);
-    w[TM_BNO_MAG + 1] = flight_tm(canard_out.authority, 1000.0f);
-    w[TM_BNO_MAG + 2] = flight_tm(canard_out.dynamic_pressure_pa, 1.0f);
-    const FusionQuaternion q = FusionAhrsGetQuaternion(&estimator.ahrs);
-    for (unsigned i = 0U; i < 4U; ++i) w[TM_BNO_Q + i] = flight_tm(estimator.started ? q.array[i] : NAN, 1000000.0f);
+    /* EKF state and fin-tab control (BNO085 words and the unused ADC millivolt words). */
+    for (unsigned i = 0U; i < 3U; ++i)
+    {
+        w[TM_BNO_GYRO + i] = flight_tm(state.body_rate_rad_s[i] * 57.29578f, 1000.0f);    /* mdeg/s, body X Y Z */
+        w[TM_MV + 3U + i] = flight_tm(fin_out.law.requested.moment_n_m[i], 1000.0f);     /* mN m requested */
+        w[TM_MV + 6U + i] = flight_tm(fin_out.achieved.moment_n_m[i], 1000.0f);          /* mN m from the CFD */
+    }
+    w[TM_BNO_MAG] = flight_tm(fin_out.deflection_deg[0], 1000.0f);                       /* mdeg, fin 0 */
+    for (unsigned i = 1U; i < FLIGHT_FINS; ++i) w[TM_MV + i - 1U] = flight_tm(fin_out.deflection_deg[i], 1000.0f);
+    w[TM_BNO_MAG + 1] = flight_tm(state.airspeed_m_s, 100.0f);                            /* cm/s */
+    w[TM_BNO_MAG + 2] = flight_tm(state.altitude_msl_m, 10.0f);                           /* dm MSL */
+    for (unsigned i = 0U; i < 4U; ++i)
+        w[TM_BNO_Q + i] = flight_tm(AtlasEkf_Aligned(&ekf) ? state.attitude_body_to_enu[i] : NAN, 1000000.0f);
+    const float tilt_dd = fminf(state.tilt_std_rad * 572.9578f, 255.0f), speed_cm = fminf(state.airspeed_std_m_s * 100.0f, 65535.0f);
+    w[TM_MV + 9] = (uint32_t)ekf.aligned | ((uint32_t)ekf.still << 1U) | ((uint32_t)ekf.baro_used << 2U) |
+        ((uint32_t)ekf.gnss_used << 3U) | ((uint32_t)ekf.mag_used << 4U) | ((uint32_t)ekf.clipped << 5U) |
+        ((uint32_t)((state.valid & ATLAS_STATE_HEADING) != 0U) << 6U) | ((uint32_t)tilt_dd << 8U) | ((uint32_t)speed_cm << 16U);
+    w[TM_INIT + 11] = flight_tm(fin_out.law.disturbance_rad_s2[1], 1000.0f);               /* mrad/s^2, roll ESO */
+    w[TM_ATTEMPTED] = ekf_cycles_max;
+    w[TM_GNSS_DROPPED] = flight_tm(state.velocity_enu_m_s[2], 100.0f);                     /* cm/s up */
+    w[TM_PPS_COUNT] = control_cycles; w[TM_PPS_US] = control_cycles_max;                   /* CPU cycles, 480 MHz */
+    w[TM_GNSS_CRC] = stress_cycles; w[TM_GNSS_UART] = stress_cycles_max;
     const AtlasGnssNavPvt *g = &s->gnss_nav_pvt;
     w[TM_GNSS_TIME] = g->received_at_ms;
     w[TM_GNSS_FIX] = g->fix_type | ((uint32_t)g->flags << 8U) | ((uint32_t)g->satellites_used << 16U);
@@ -417,11 +575,11 @@ static void flight_snapshot(const AtlasRtosSnapshot *s, uint32_t now_ms, uint32_
     }
     w[TM_INIT + 6] = estimator.accel_saturated;
     w[TM_INIT + 7] = (uint32_t)(estimator.pad_still_s * 1000.0f);
-    w[TM_INIT + 8] = canard_mounted ? 1U : 0U;
+    w[TM_INIT + 8] = ekf.aligned ? 1U : 0U;
     w[TM_INIT + 9] = flight.apogee_ms;
-    w[TM_INIT + 10] = FLIGHT_ROLL_CANARD;
+    w[TM_INIT + 10] = ATLAS_FIN_COMPUTE_STRESS;
     w[TM_STABILIZATION] = estimator.gaps;
-    for (unsigned i = 0U; i < 3U; ++i) w[TM_UP + i] = flight_tm(estimator.bias_dps[i], 1000.0f);
+    for (unsigned i = 0U; i < 3U; ++i) w[TM_UP + i] = flight_tm(ekf.bg[i] * 57.29578f, 1000.0f); /* EKF gyro bias, mdeg/s */
     for (unsigned i = 0U; i < 4U; ++i)
         w[TM_PWM + i] = io_snapshot.commanded_pwm_us[2U * i] | ((uint32_t)io_snapshot.commanded_pwm_us[2U * i + 1U] << 16U);
     w[TM_GPIO] = (uint32_t)io_snapshot.pwm_enabled_mask << 17U;
@@ -527,9 +685,11 @@ void AtlasRtos_ApplicationStep(const AtlasRtosSnapshot *snapshot, uint32_t now_m
 {
     const uint32_t start_us = AtlasTime_NowUs();
     if (!flight_started) flight_start(now_ms);
-    flight_estimate();
-    flight_transitions(snapshot, now_ms);
-    flight_control();
+    flight_estimate(snapshot);
+#if !ATLAS_FIN_GROUND_TEST
+    flight_transitions(snapshot, now_ms); /* Ground test: no flight stages (phase stays PAD). */
+#endif
+    flight_control(now_ms);
     flight_outputs(now_ms);
     flight_buzzer(now_ms);
     flight_log_step(snapshot, now_ms);

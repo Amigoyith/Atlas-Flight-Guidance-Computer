@@ -36,7 +36,7 @@ for(const change of [v=>v.pending='status',v=>v.updating=true,v=>v.blocked='faul
 assert.equal($('remote-ready').textContent,'Not a flight image');
 const flight=v=>{v.remote=v.flight_remote;};
 m=run(flight);assert.equal(m.flight,true);assert.equal(m.fresh,true);
-assert.equal($('remote-ready').textContent,'READY TO LAUNCH');assert.match($('remote-source').textContent,/2\.2\.0 · Flight/);
+assert.equal($('remote-ready').textContent,'READY TO LAUNCH');assert.match($('remote-source').textContent,/2\.4\.0 · Flight/);
 assert.match(detailsMap.get('remote-flight').find(([k])=>k==='Phase')[1],/^PAD/);
 assert.match(detailsMap.get('remote-flight').find(([k])=>k==='ADXL375 pad reading')[1],/^1000 mg/);
 assert.doesNotMatch($('remote-sensors').innerHTML,/BNO085/);assert.match($('remote-sensors').innerHTML,/CURRENT/);
@@ -54,6 +54,19 @@ assert.match(detailsMap.get('remote-flight').find(([k])=>k==='Flight program')[1
 assert.equal(detailsMap.get('remote-flight').find(([k])=>k==='SD log')[1],'FLT0003.BIN · 1200 records · 1 failed · 2 dropped');
 assert.equal(detailsMap.get('remote-flight').find(([k])=>k==='Apogee')[1],'1234.0 m at T+30.5 s');
 run(v=>{flight(v);v.remote.data.flight.roll_control=1;});assert.match(detailsMap.get('remote-flight').find(([k])=>k==='Flight program')[1],/^ROLL CONTROL ON/);
+run(flight);const row=k=>detailsMap.get('remote-flight').find(([n])=>n===k)[1];
+assert.equal(row('Fin tabs 0 / 1 / 2 / 3'),'OFF · 2.500 / 2.400 / 2.600 / 2.500 ° · roll only');assert.equal(row('Pad fin check'),'done');
+assert.equal(row('Moment requested (X / roll / Z)'),'0.000 / -0.250 / 0.000 N·m');
+assert.equal(row('Moment from CFD at the tabs'),'0.010 / -0.240 / -0.005 N·m · roll disturbance 1.50 rad/s²');
+assert.equal(row('EKF'),'aligned · still · tilt σ 1.2° · airspeed σ 1.5 m/s · using baro');
+assert.equal(row('EKF vertical speed'),'-0.3 m/s');
+assert.equal(row('Control inputs: airspeed / altitude MSL'),'200.0 m/s / 800 m');
+assert.equal(row('Control compute (480 MHz)'),'step 3000 / worst 4200 cycles · probe ×1: 3100 / worst 4300 cycles = 9.0 µs · EKF worst 20.0 µs of 10000');
+assert.equal(row('Body rates X / roll / Z'),'1.000 / -90.000 / 0.000 °/s');
+run(v=>{flight(v);Object.assign(v.remote.data.flight,{fin_state:1,saturated:1,fin_check:1,fin_check_fin:1,airspeed_clamped:1,tilt_active:1});});
+assert.equal(row('Fin tabs 0 / 1 / 2 / 3'),'ACTIVE · 2.500 / 2.400 / 2.600 / 2.500 ° · SATURATED · roll + pitch/yaw');assert.match(row('Pad fin check'),/^NOW: fin 1 \(PWM 4\) at \+5°/);
+assert.match(row('Control inputs: airspeed / altitude MSL'),/m\/s \(outside CFD\)/);
+run(v=>{flight(v);Object.assign(v.remote.data.flight,{ground_test:1,ground_armed:1});});assert.match(row('Flight program'),/^GROUND TEST · no flight stages · control ARMED/);
 run(v=>{flight(v);v.remote.data.flight.cal_ready=0;});assert.match(detailsMap.get('remote-flight').find(([k])=>k==='Phase')[1],/^CALIBRATING \(PAD\)/);
 run(v=>{flight(v);v.remote.data.sd.card=0;});assert.equal(detailsMap.get('remote-flight').find(([k])=>k==='SD log')[1],'NO CARD · not logging');
 run(v=>{flight(v);v.remote.data.gnss.fix=0;});assert.match(detailsMap.get('remote-flight').find(([k])=>k==='GPS')[1],/^no 3D fix/);
